@@ -1,7 +1,8 @@
 {
   "retrievalOnly": true,
   "allowBrowserCookies": false,
-  "toolActivation": "eager",
+  "toolExposure": "deferred",
+  "toolActivation": "dynamic",
   "searchRouting": {
     "providers": ["exa", "duckduckgo"],
     "fallbackOn": ["quota", "network", "transient", "invalid-response"]

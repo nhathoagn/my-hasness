@@ -46,15 +46,16 @@ if [ "$PI_LAB_AUTO" = 1 ]; then
     -e "$modules/@gotgenes/pi-subagents/src/index.ts" \
     -e "$modules/context-mode/pi/index.js" --skill "$modules/context-mode/pi/skills" \
     -e "$modules/pi-sleep-agent/extension/index.ts" --skill "$modules/pi-sleep-agent/skills" \
-    -e "$modules/pi-web-access/dist/index.js" --prompt-template "$lab/runtime/research.md" "$@"
+    -e "$modules/pi-web-access/dist/index.js" --prompt-template "$lab/runtime/research.md" \
+    --exclude-tools ctx_doctor,ctx_upgrade,ctx_purge,ctx_stats "$@"
   if [ -n "$PI_LAB_HANDOFF_REPO" ] && [ -d "$PI_LAB_HANDOFF_REPO/skills" ]; then
     set -- --skill "$PI_LAB_HANDOFF_REPO/skills" "$@"
   fi
   if command -v agent-browser >/dev/null 2>&1; then
     set -- --prompt-template "$lab/runtime/browser.md" "$@"
     browser_skills="$(agent-browser skills path 2>/dev/null | head -n 1 || true)"
-    if [ -n "$browser_skills" ] && [ -d "$browser_skills" ]; then
-      set -- --skill "$browser_skills" "$@"
+    if [ -n "$browser_skills" ] && [ -d "$browser_skills/core" ]; then
+      set -- --skill "$browser_skills/core" "$@"
     fi
   fi
   if [ -f "$PWD/package.json" ] && grep -qE '"(react|next|vue|nuxt|svelte|@angular/core|vite)"' "$PWD/package.json"; then

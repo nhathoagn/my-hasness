@@ -13,6 +13,6 @@
       ".ts": "typescript", ".tsx": "typescriptreact",
       ".js": "javascript", ".jsx": "javascriptreact"
     },
-    "diagnosticsWaitMs": 1500
+    "diagnosticsWaitMs": 350
   }]
 }

@@ -17,7 +17,7 @@ export function registerProjectTools(pi: ExtensionAPI, project: string) {
       description: 'Read indexed code. Use the current project path. Check coverage before conclusions.',
       exposure: 'hidden',
       toolExposure: {
-        index_status: 'direct',
+        index_status: 'deferred',
         check_index_coverage: 'deferred',
         search_graph: 'deferred',
         search_code: 'deferred',
@@ -45,7 +45,7 @@ export function registerProjectTools(pi: ExtensionAPI, project: string) {
       description: 'Search project notes. Save facts only on explicit request. Never store secrets.',
       exposure: 'hidden',
       toolExposure: {
-        mnemopi_recall: 'direct',
+        mnemopi_recall: 'deferred',
         mnemopi_remember: 'deferred',
         mnemopi_stats: 'deferred',
       },

@@ -163,5 +163,32 @@ Chạy `runtime/run-paired-bench.mjs --agents omp,pi,pi-batch --rounds 3 --guard
 - **Tổng các median trên 3 repo:** OMP `103,59 s / 100.312 tok` (`agentStarts: 1`, không Guard/LSP) so với Pi Lab `125,87 s / 92.070 tok` (`agentStarts: 2`, có Guard + LSP, **−8,2% token so với OMP**) và Pi `--batch` `149,18 s / 92.286 tok`.
 - **Kết luận cho `--batch`:** **giữ opt-in (không bật mặc định).** `pi-batch` gọi `multi_edit` ổn định (9/9 lượt đều dùng, `10/10` ở round 2 Changesets gọi 2 lần), hữu ích khi cần rollback nguyên tử và khóa `.git/pi-batch.lock`, nhưng chậm hơn `pi` gốc từ **+4,6 s đến +10,1 s median** do tuần tự hóa 1 JSON lớn và chạy nối tiếp các `edit` + `pi-lsp` lồng nhau.
 
+### Đối chiếu Guard OFF 3 vòng & Tối ưu token/LSP — 23/12/2026
+
+**1. Tách Guard 3 vòng × 3 monorepo (`/tmp/pi-bench-guard-off-v2/summary.json`, `--timeout 300`):** cả 9/9 lượt đều đạt `typecheck`, `originalTests` và probe độc lập (`changesets` round 1 dính timeout 300 s sau khi đã sửa đủ và pass test; 8/9 lượt exit 0 sạch).
+
+| Repo | OMP (không Guard/LSP) | Pi Guard OFF (chỉ LSP) | Pi Guard ON (Guard + LSP) |
+|---|---:|---:|---:|
+| Changesets | 44,43 s / 37.315 tok | 46,86 s / **31.136 tok** | 52,12 s / 42.296 tok |
+| TanStack Query | 25,51 s / 28.136 tok | 33,18 s / **18.835 tok** | 32,17 s / **18.268 tok** |
+| Floating UI | 33,65 s / 34.861 tok | 35,09 s / **29.029 tok** | 41,58 s / 31.506 tok |
+| **Tổng median** | **103,59 s / 100.312 tok** | **115,13 s / 79.000 tok (−21,2%)** | **125,87 s / 92.070 tok (−8,2%)** |
+
+**2. Cắt token nền mỗi lượt & độ trễ LSP:**
+- Hạ `diagnosticsWaitMs` trong `agent/lsp.json` từ `1500` → **`350` ms**.
+- Chuyển `pi-web-access` (`agent/web-search.json`) sang `toolExposure: "deferred"`, `toolActivation: "dynamic"` và chuyển `index_status` / `mnemopi_recall` (`runtime/project-tools.ts`) sang `deferred`.
+- Chỉ nạp skill `agent-browser/skills/core`, loại công cụ bảo trì (`--exclude-tools ctx_doctor,ctx_upgrade,ctx_purge,ctx_stats`) và đặt `defaultThinkingLevel: "low"` trong `agent/settings.json`.
+- **Đo thực tế trên `PI_LAB_AUTO=1` (`Reply ONLY: OK`):**
+  - Token input cố định mỗi lượt: **6.499 → 4.715 (−1.784 tok, −27,4%)**.
+  - Số tool trực tiếp: **28 → 19 (−9 tool, −32,1%)**; kích thước schema: **23.830 → 15.836 ký tự (−33,5%)**.
+  - System prompt: **6.899 → 5.501 ký tự (−20,3%)**.
+
+**3. Đối chiếu trên repo TypeScript 6 file (refactor `roundCurrency`, `tsc --noEmit` strict + `node --test`):** cả hai bên đều pass 100%.
+
+| Agent | Giây | `agentStarts` | Tool calls | Input / CacheRead / Output | Total tokens |
+|---|---:|---:|---|---:|---:|
+| OMP (không Guard/LSP) | **21,06** | 1 | 8 (`7 read, 1 edit`) | 5.909 / 8.371 / 773 | 15.053 |
+| Pi Lab tối ưu (`diagnosticsWaitMs: 350`, Guard + LSP) | 24,87 (+3,81) | 2 | **7** (`1 grep, 6 edit`) | 3.627 / 7.924 / 716 | **12.267 (−18,5%)** |
+
 ## 8. Quyết định chuyển đổi
 **Hybrid.** Ưu tiên OMP khi phải sửa nhiều file theo cùng quy tắc. Pi phù hợp với refactor xuyên package khi có baseline, regression và người kiểm tra trước khi tích hợp. Giữ OMP mặc định cho thay đổi rủi ro cao, quy tắc FE và phát hành. Chưa đo độ biến thiên qua nhiều lượt mỗi repo, phát hành thật hoặc phiên dài ở ngưỡng thật. Không nhập DB OMP cũ hoặc gỡ OMP.
