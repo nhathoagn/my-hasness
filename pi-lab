@@ -8,7 +8,7 @@ export PI_CODING_AGENT_SESSION_DIR="$lab/agent/sessions"
 export PI_AGENT_DIR="$PI_CODING_AGENT_DIR"
 export DISABLE_TELEMETRY=1
 modules="$lab/runtime/node_modules"
-export PI_LAB_PLUGINS="$HOME/Documents"
+export PI_LAB_PLUGINS="${PI_LAB_PLUGINS:-$HOME/Documents}"
 export PI_LAB_PROFILE=code PI_LAB_GRAPH=0 PI_LAB_MEMORY=0
 
 if [ "${1:-}" = --plain ]; then
@@ -40,11 +40,24 @@ if [ "$PI_LAB_AUTO" = 1 ]; then
   fi
   if [ -f "$PWD/package.json" ] && grep -qE '"(react|next|vue|nuxt|svelte|@angular/core|vite)"' "$PWD/package.json"; then
     export PI_LAB_PROFILE=frontend
-    set -- -e "$PI_LAB_PLUGINS/plugin-architecture/extensions/fe-gate.ts" \
-      --skill "$PI_LAB_PLUGINS/plugin-architecture/skills" \
-      --skill "$PI_LAB_PLUGINS/dev-kit/skills" \
-      --skill "$modules/modern-web-guidance/skills" "$@"
+    set -- --skill "$modules/modern-web-guidance/skills" "$@"
+    if [ -f "$PI_LAB_PLUGINS/plugin-architecture/extensions/fe-gate.ts" ]; then
+      set -- -e "$PI_LAB_PLUGINS/plugin-architecture/extensions/fe-gate.ts" "$@"
+    fi
+    if [ -d "$PI_LAB_PLUGINS/plugin-architecture/skills" ]; then
+      set -- --skill "$PI_LAB_PLUGINS/plugin-architecture/skills" "$@"
+    fi
+    if [ -d "$PI_LAB_PLUGINS/dev-kit/skills" ]; then
+      set -- --skill "$PI_LAB_PLUGINS/dev-kit/skills" "$@"
+    fi
   fi
+fi
+
+if [ -f "$PI_LAB_PLUGINS/evidence-guard/extensions/evidence-guard.mjs" ]; then
+  set -- -e "$lab/runtime/evidence-bridge.mjs" "$@"
+fi
+if [ -f "$PI_LAB_PLUGINS/dev-kit/extensions/dev-kit-guards.mjs" ]; then
+  set -- -e "$PI_LAB_PLUGINS/dev-kit/extensions/dev-kit-guards.mjs" "$@"
 fi
 
 if [ "${PI_LAB_UI:-1}" = 1 ]; then
@@ -55,6 +68,4 @@ exec "$modules/.bin/pi" --no-context-files --no-skills \
   -e "$lab/runtime/project-memory.ts" \
   -e "$lab/runtime/chunked-compaction.mjs" \
   -e "$modules/@earendil-works/pi-coding-agent/examples/extensions/handoff.ts" \
-  -e "$lab/runtime/evidence-bridge.mjs" \
-  -e "$PI_LAB_PLUGINS/dev-kit/extensions/dev-kit-guards.mjs" \
   --prompt-template "$lab/runtime/workflows" "$@"

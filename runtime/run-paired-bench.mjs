@@ -15,12 +15,13 @@ const PLUGINS = join(homedir(), 'Documents')
 
 function parseArgs(argv) {
   const opts = {
-    agents: ['omp', 'pi', 'pi-batch'],
+    agents: ['omp', 'pi'],
     repos: ['changesets', 'query', 'floating'],
     rounds: 3,
     guard: 'on',
     model: 'openai-codex/gpt-6.2-sol',
     thinking: 'low',
+    timeout: 300,
     out: '',
     work: '',
     verify: false,
@@ -35,6 +36,7 @@ function parseArgs(argv) {
     if (a === '--agents') opts.agents = next().split(',').map(s => s.trim()).filter(Boolean)
     else if (a === '--repos') opts.repos = next().split(',').map(s => s.trim()).filter(Boolean)
     else if (a === '--rounds') opts.rounds = Math.max(1, Number.parseInt(next(), 10))
+    else if (a === '--timeout') opts.timeout = Math.max(30, Number.parseInt(next(), 10))
     else if (a === '--guard') {
       const g = next()
       if (g !== 'on' && g !== 'off') throw new Error('--guard must be on or off')
@@ -248,16 +250,24 @@ function main() {
       const { cmd, args, env } = buildCommand(item.agent, spec, opts)
       const runEnv = item.agent === 'omp' ? env : { ...env, PI_LAB_PROJECT: clone }
       const t0 = performance.now()
-      const res = spawnSync(cmd, args, { cwd: clone, env: runEnv, encoding: 'utf8', maxBuffer: 50 * 1024 * 1024 })
+      const res = spawnSync(cmd, args, {
+        cwd: clone,
+        env: runEnv,
+        encoding: 'utf8',
+        maxBuffer: 50 * 1024 * 1024,
+        timeout: opts.timeout * 1000,
+      })
       const seconds = Number(((performance.now() - t0) / 1000).toFixed(2))
+      const timedOut = res.error?.code === 'ETIMEDOUT'
       const logFile = join(outDir, `${String(idx + 1).padStart(2, '0')}-${item.repo}-${item.agent}-r${item.round}.jsonl`)
       writeFileSync(logFile, res.stdout || '')
       const metrics = summarizeJsonl(res.stdout || '')
+      if (timedOut && !metrics.errorMessage) metrics.errorMessage = 'Trial timed out'
       const tc = spec.typecheck?.length ? spawnSync(spec.typecheck[0], spec.typecheck.slice(1), { cwd: clone, encoding: 'utf8' }) : { status: 0 }
       const patch = execFileSync('git', ['diff'], { cwd: clone, encoding: 'utf8' })
       writeFileSync(logFile.replace(/\.jsonl$/, '.patch'), patch)
       const checks = runChecks(item.repo, spec, clone, opts.verify)
-      results.push({ ...item, guard: opts.guard, exit: res.status, seconds, typecheckExit: tc.status, checks, logFile, ...metrics })
+      results.push({ ...item, guard: opts.guard, exit: res.status, timedOut, seconds, typecheckExit: tc.status, checks, logFile, ...metrics })
       rmSync(clone, { recursive: true, force: true })
     }
   } finally {

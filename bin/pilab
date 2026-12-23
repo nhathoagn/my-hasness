@@ -1,0 +1,3 @@
+#!/bin/sh
+export PI_LAB_PROJECT="${PI_LAB_PROJECT:-$PWD}"
+exec "$HOME/omp-to-pi-lab/pi-lab" "$@"
