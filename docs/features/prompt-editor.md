@@ -16,7 +16,7 @@ Mở lab, soạn prompt, theo dõi trạng thái ở cạnh dưới. Khi Pi nh�
 `ctx` là phần trăm context và dung lượng model. `in`, `out`, `cache` là token vào, ra và đọc từ cache trong phiên. `~$` là chi phí ước tính, không phải hóa đơn. `used` là phần trăm đã dùng, số trong ngoặc là thời gian đến lúc reset. Đồng hồ dùng giờ máy. Màn hẹp ưu tiên context và trạng thái.
 
 ## 5. Cách Triển Khai
-`runtime/prompt-editor.ts` dùng editor và footer của Pi. `runtime/codex-quota.ts` chỉ nhận thông tin do provider trả về. Không gọi API lấy quota riêng.
+`runtime/prompt-editor.ts` dùng editor và footer của Pi (nét đứt `-`, bố cục tối giản không hộp). `runtime/codex-quota.ts` chỉ nhận thông tin do provider trả về, không gọi API lấy quota riêng. `runtime/omp-tui.ts` thu gọn nhãn thinking (`Thinking... (ctrl+t)`) và thay renderer tool (`read`, `grep`, `edit`, `write`, `bash`) sang kiểu ASCII không khung khi chạy trong TTY. `agent/themes/omp-titanium.json` + `hideThinkingBlock: true` trong `agent/settings.json` đồng bộ bảng màu và thu gọn thinking mặc định giống OMP (`Ctrl+T` để mở/đóng, `Ctrl+E` để mở output tool). Toàn bộ bị tắt khi đặt `PI_LAB_UI=0`.
 
 ## 6. Trường hợp đặc biệt & Rủi ro
 Hạn mức không xuất hiện nếu thiếu dữ liệu hoặc đã qua giờ reset. Ready cho biết agent đang rảnh, không chứng minh tài khoản còn quota. Giao diện cập nhật theo sự kiện và mỗi 30 giây.

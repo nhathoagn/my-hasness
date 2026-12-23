@@ -2,6 +2,9 @@
   "lastChangelogVersion": "1.10.0",
   "defaultProvider": "openai-codex",
   "defaultModel": "gpt-6.2-sol",
+  "theme": "omp-titanium",
+  "hideThinkingBlock": true,
+  "quietStartup": "header",
   "compaction": {
     "enabled": true,
     "modelOverrides": {

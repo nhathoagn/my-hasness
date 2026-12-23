@@ -56,7 +56,7 @@ if [ "$PI_LAB_BROWSER" = 1 ]; then
   fi
 fi
 if [ "${PI_LAB_UI:-1}" = 1 ]; then
-  set -- -e "$lab/runtime/prompt-editor.ts" "$@"
+  set -- -e "$lab/runtime/prompt-editor.ts" -e "$lab/runtime/omp-tui.ts" "$@"
 fi
 exec "$modules/.bin/pi" --no-context-files --no-skills \
   -e "$lab/runtime/project-memory.ts" \
