@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@earendil-works/pi-coding-agent": "1.11.0",
     "@gotgenes/pi-subagents": "27.0.0",
     "pi-lsp": "0.1.9",
     "pi-web-access": "0.49.0",
