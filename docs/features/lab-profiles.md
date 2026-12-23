@@ -1,7 +1,9 @@
 # [FEAT] Chế độ làm việc Pi Lab
 
 ## TL;DR
-Mở `~/omp-to-pi-lab/pi-lab` cho coding. Chọn tối đa một chế độ: `--frontend`, `--research` hoặc `--plain`. Nếu cần, đặt các cờ tùy chọn (`--graph`, `--memory`, `--batch`, `--browser`, `--team`, `--context`, `--braid`, `--sleep`, `--sandbox`, `--statusline`) trước tên chế độ.
+Mở `PI_LAB_PROJECT="$PWD" ~/omp-to-pi-lab/pi-lab` mà không cần nhớ cờ: trong terminal tương tác (TTY), launcher tự bật các tiện ích an toàn không xung đột (`--team`, `--context`, `--sleep`, cùng `--browser`, `--graph`, `--memory` nếu đã cài trên máy, và tự bật `--frontend` nếu `package.json` có React/Next/Vue/Nuxt/Svelte/Angular/Vite). Đặt `PI_LAB_AUTO=0` để tắt tự động.
+
+Các cờ vẫn giữ để chọn thủ công khi cần: chế độ `--frontend`, `--research`, `--plain`; cờ kết hợp `--graph`, `--memory`, `--batch`, `--browser`, `--team`, `--context`, `--braid`, `--sleep`, `--sandbox`, `--statusline` (đặt trước chế độ). `--batch`, `--braid`, `--sandbox`, `--statusline` luôn giữ opt-in. Non-TTY (benchmark/JSON/RPC) không tự bật trừ khi đặt `PI_LAB_AUTO=1`.
 
 ## 1. Bối cảnh & Mục tiêu
 Không cần nạp công cụ web và multi-agent vào mọi phiên coding. Cấu hình, thư mục phiên và gói npm thuộc Pi Lab.

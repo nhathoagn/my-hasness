@@ -9,6 +9,10 @@ modules="$lab/runtime/node_modules"
 export PI_LAB_PLUGINS="$HOME/Documents"
 export PI_LAB_PROFILE=code PI_LAB_GRAPH=0 PI_LAB_MEMORY=0 PI_LAB_BATCH=0 PI_LAB_BROWSER=0 PI_LAB_TEAM=0
 export PI_LAB_CONTEXT=0 PI_LAB_BRAID=0 PI_LAB_SLEEP=0 PI_LAB_SANDBOX=0 PI_LAB_STATUSLINE=0
+if [ -z "${PI_LAB_AUTO+x}" ]; then
+  if [ -t 1 ]; then PI_LAB_AUTO=1; else PI_LAB_AUTO=0; fi
+fi
+export PI_LAB_AUTO
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --graph) export PI_LAB_GRAPH=1 ;;
@@ -35,8 +39,18 @@ case "${1:-}" in
     set -- -e "$modules/pi-web-access/dist/index.js" --prompt-template "$lab/runtime/research.md" "$@"
     ;;
   *)
-    if [ "${1:-}" = --frontend ]; then
-      shift
+    auto_frontend=0
+    if [ "$PI_LAB_AUTO" = 1 ]; then
+      export PI_LAB_TEAM=1 PI_LAB_CONTEXT=1 PI_LAB_SLEEP=1
+      if command -v agent-browser >/dev/null 2>&1; then export PI_LAB_BROWSER=1; fi
+      if [ -x "$HOME/.local/bin/codebase-memory-mcp" ]; then export PI_LAB_GRAPH=1; fi
+      if [ -d "$lab/memory-engine/node_modules/@oh-my-pi/pi-mnemopi" ]; then export PI_LAB_MEMORY=1; fi
+      if [ "${1:-}" != --frontend ] && [ -f "$PWD/package.json" ] && grep -qE '"(react|next|vue|nuxt|svelte|@angular/core|vite)"' "$PWD/package.json"; then
+        auto_frontend=1
+      fi
+    fi
+    if [ "${1:-}" = --frontend ] || [ "$auto_frontend" = 1 ]; then
+      if [ "${1:-}" = --frontend ]; then shift; fi
       export PI_LAB_PROFILE=frontend
       set -- -e "$PI_LAB_PLUGINS/plugin-architecture/extensions/fe-gate.ts" \
         --skill "$PI_LAB_PLUGINS/plugin-architecture/skills" \
