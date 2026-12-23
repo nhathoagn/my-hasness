@@ -50,6 +50,7 @@ if [ "${PI_LAB_UI:-1}" = 1 ]; then
 fi
 exec "$modules/.bin/pi" --no-context-files --no-skills \
   -e "$lab/runtime/project-memory.ts" \
+  -e "$lab/runtime/chunked-compaction.mjs" \
   -e "$modules/@earendil-works/pi-coding-agent/examples/extensions/handoff.ts" \
   -e "$lab/runtime/evidence-bridge.mjs" \
   -e "$PI_LAB_PLUGINS/dev-kit/extensions/dev-kit-guards.mjs" \

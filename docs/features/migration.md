@@ -118,5 +118,29 @@ Mỗi bên đạt 272 test gốc, 37 snapshot và 175 ca độc lập. Một tes
 
 Tổng thời gian CLI, không tính cài đặt và kiểm tra ngoài: OMP 19.8.7 mất 120,06 giây, Pi Lab 1.10.0 mất 134,52 giây. OMP gọi edit 4 lần, Pi 21 lần. Input không tính cache: 27.141 / 30.390; cache read: 67.021 / 104.640; output: 4.211 / 3.940 (OMP / Pi). Không quy đổi thành chi phí. OMP tắt extension, còn Pi Lab nhắc xác minh thêm một lần ở mỗi ca do không có shell. Không kiểm soát cache, tải mạng và tải máy. Kết quả phản ánh hai cấu hình này, không chứng minh công cụ nào luôn nhanh hơn.
 
+### Thử nghiệm `multi_edit` (`--batch`), tách Guard và ngưỡng 400K–482K — 23/12/2026
+
+- **`--batch` (`runtime/batch-edit.mjs`, opt-in, không fork core):** đăng ký `multi_edit` gọi qua `ctx.executeTool('edit')` nên đi qua đủ hook `dev-kit`, `fe-kit`, `pi-lsp` và Evidence Guard. Đã kiểm thử tự động trên repo Git tạm (đường dẫn an toàn, precondition, rollback khi thay đổi đồng thời hoặc `dev-kit` chặn `*.gen.ts`, khóa `.git/pi-batch.lock`, `fe-gate` chặn sửa chưa khai báo, giữ nguyên lỗi LSP, gom thông báo sạch 10 file giảm **62,5%** kích thước) và E2E Pi thật (`agent_start: 2`, 1 `multi_edit` gọi lồng 2 `edit`, trả `Edited: src/one.ts, src/two.ts\nTypeScript: 2 clean`).
+- **Chạy lại 3 monorepo qua `runtime/run-paired-bench.mjs --verify` (`openai-codex/gpt-6.2-sol`, low, `--guard on`, 1 lượt mỗi cấu hình):** cả 9/9 lượt đều pass `typecheck`, `originalTests` và probe độc lập.
+
+| Repo | Agent | Giây | `agentStarts` | Edit calls | Total tokens | Ghi chú |
+|---|---|---:|---:|---|---:|---|
+| Changesets | OMP | 48,50 | 1 | 1 `edit` | 39.069 | Pass |
+| Changesets | Pi | 1.722,09 | 3 | 10 `edit` | 40.237 | Pass test nhưng dính `WebSocket error` thoáng qua, phải retry |
+| Changesets | Pi `--batch` | 57,97 | 2 | 1 `multi_edit` (10 `edit` lồng) | 44.388 | Pass |
+| TanStack Query | OMP | 23,59 | 1 | 1 `edit` | 20.850 | Pass |
+| TanStack Query | Pi | 34,34 | 2 | 4 `edit` | 18.522 | Pass |
+| TanStack Query | Pi `--batch` | 35,58 | 2 | 1 `multi_edit` (4 `edit` lồng) | **17.572** | Pass |
+| Floating UI | OMP | 38,56 | 1 | 1 `edit` | 41.321 | Pass |
+| Floating UI | Pi | 40,63 | 2 | 7 `edit` | **37.907** | Pass |
+| Floating UI | Pi `--batch` | 47,42 | 2 | 7 `edit` (không gọi `multi_edit`) | 56.037 | Pass |
+
+- **Tách overhead Evidence Guard trên TanStack Query (`--guard off --verify`, 1 lượt mỗi cấu hình, pass 2/2):** tắt Guard giảm số `agentStarts` từ 2 về 1. Chi phí Guard thêm 1 lượt retry khi thiếu shell là **+3,83 s / +7.158 tok (+63,0%)** với `pi` (30,51 s / 11.364 tok → 34,34 s / 18.522 tok) và **+2,76 s / +5.774 tok (+48,9%)** với `pi-batch` (32,82 s / 11.798 tok → 35,58 s / 17.572 tok). Ở trạng thái không bật Guard, Pi dùng gần nửa số token của OMP (11,4K–11,8K so với 20,9K).
+- **Test context 400K–482K & ngưỡng nén thật 450K (`pi-lab --plain --no-session --mode rpc`, `openai-codex/gpt-6.2-sol`, low, `--no-tools`):** dữ liệu giả tăng dần, mã thử đặt ở lượt 1.
+  - Ở **322.068** và **402.489** token: trả đúng mã thử (1,93 s và 2,17 s), không lỗi, chưa nén sớm (vì ngưỡng thật của `agent/settings.json` là 500K − 50K = 450K).
+  - Ở **482.826** token và cả khi chỉ vừa vượt nhẹ ngưỡng ở **452.872** token: **auto-compaction (`reason: threshold`) đều kích hoạt**, nhưng đều thất bại trong ~6 s với lỗi `Auto-compaction failed: Summarization failed: generation hit the token cap and the summary is incomplete`.
+  - **Nguyên nhân:** `pi-ai` (`openai-responses-shared.js:801-803`) ánh xạ `incomplete: max_output_tokens` từ Codex Responses sang `stopReason: "length"`, và `pi-coding-agent` (`compaction.js:461`) từ chối lưu summary chưa hoàn chỉnh. Pi giữ nguyên context và vẫn trả đúng mã thử (10,22–10,92 s). Khác với thử nghiệm trước ở ngưỡng nhỏ (3,4K–5,4K token, nén thành công), việc tóm tắt một lượt ~450K token bằng dữ liệu giả trên `openai-codex/gpt-6.2-sol` đang chạm trần output/giới hạn endpoint.
+  - **Đã khắc phục (`runtime/chunked-compaction.mjs`, nạp mặc định trong `pi-lab` trừ `--plain`):** hook `session_before_compact` chỉ kích hoạt khi `tokensBefore >= 120.000`, chia hội thoại thành các chunk ≤240.000 ký tự và tóm tắt cuốn chiếu với `maxTokens: 4096` (tự fallback về cơ chế mặc định nếu lỗi hoặc abort). Kiểm thử thật ở **452.877 token**: `reason: threshold`, `errorMessage: null`, summary **377 ký tự** giữ đúng `LAB-COMPACT-CHUNK-454K-6182` (45,04 s); lượt recall kế tiếp giảm từ **452.877 → 52.891 token (−88,3%)**, trả đúng mã trong **1,73 s** và không lặp lỗi compaction.
+
 ## 8. Quyết định chuyển đổi
 **Hybrid.** Ưu tiên OMP khi phải sửa nhiều file theo cùng quy tắc. Pi phù hợp với refactor xuyên package khi có baseline, regression và người kiểm tra trước khi tích hợp. Giữ OMP mặc định cho thay đổi rủi ro cao, quy tắc FE và phát hành. Chưa đo độ biến thiên qua nhiều lượt mỗi repo, phát hành thật hoặc phiên dài ở ngưỡng thật. Không nhập DB OMP cũ hoặc gỡ OMP.

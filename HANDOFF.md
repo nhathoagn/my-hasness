@@ -1,9 +1,9 @@
 # Handoff — OMP → Pi Lab | 22/12/2026
 
 - **Mục tiêu:** chuyển dần coding, refactor lớn và deep research sang Pi, không đánh đổi độ tin cậy.
-- **Hiện tại:** đã benchmark theo cặp trên 3 monorepo đã phát hành. Tiếp theo: giảm số lượt edit và context, rồi đo lại.
-- **Quyết định:** hybrid, giữ OMP mặc định. Người dùng muốn làm liên tục qua các phase, verify xong tự chuyển bước. **Hoãn thử 450K đến khi người dùng yêu cầu lại.**
-- **Root:** `~/omp-to-pi-lab` không phải Git repo, không có branch, receipt tại chỗ hay `PLAN.md`. Không commit/push/tạo PR.
+- **Hiện tại:** đã hoàn tất `multi_edit` (`--batch`), benchmark lại 3 monorepo (`--verify`), tách overhead Guard trên TanStack Query và test context 400K–482K. Xem chi tiết số đo trong [migration.md](docs/features/migration.md).
+- **Quyết định:** hybrid, giữ OMP mặc định. Đã thử 400K–482K và sửa lỗi auto-compaction ngưỡng 450K bằng `runtime/chunked-compaction.mjs` (452.877 → 52.891 token, −88,3%, giữ đúng mã).
+- **Root:** `~/omp-to-pi-lab` là Git repo (branch `main`, remote `https://github.com/nhathoagn/my-hasness.git`), đã `.gitignore` toàn bộ `auth.json`, `sessions/`, `mnemopi/`, `project-memory/`, cache và `node_modules/`.
 - **Tài liệu:** [Migration và số đo](docs/features/migration.md) · [Profiles](docs/features/lab-profiles.md) · [Editor](docs/features/prompt-editor.md) · [Yêu cầu gốc](workspace/OMP-to-Pi-Master-Prompt.md).
 
 ## Đã hoàn thành — không làm lại
@@ -26,13 +26,10 @@
 - Không suy rộng: OMP tắt extensions/rules/LSP; Pi giữ Guard, thêm một retry mỗi ca vì model không có shell. Cache và tải mạng không kiểm soát. Chưa tách chi phí Guard khỏi chênh lệch edit.
 
 ## Next Steps — bắt đầu từ đây
-> **Blocker hiện tại (22/12/2026 19:54):** `openai-codex/gpt-6.2-sol` trả `"Codex error: The usage limit has been reached"` (toàn bộ model cấu hình trong `pi-lab --plain --list-models` đều thuộc `openai-codex`). Cần chờ quota reset hoặc đổi tài khoản/provider trước khi chạy các lượt đo LLM bên dưới.
-
-1. Chạy lại E2E thật `pi-lab --batch --no-session --mode json --thinking low --tools read,grep,edit,multi_edit --model openai-codex/gpt-6.2-sol` trên repo Git tạm để xác nhận model gọi `multi_edit` trong 1 lượt và Evidence Guard vẫn retry đúng 1 lần khi chưa verify.
-2. Chạy benchmark với Guard bật và Guard tắt (để tách overhead Guard thật):
+1. (Tùy chọn) Commit & push các thay đổi mới (`pi-lab`, `runtime/chunked-compaction.mjs`, `docs/features/migration.md`, `HANDOFF.md`) lên `origin/main`.
+2. (Tùy chọn) Chạy thêm vòng lặp (`--rounds 3`) cho `changesets`, `query`, `floating` nếu cần đo median/độ phân tán thay cho 1 lượt đơn lẻ hiện tại, đặc biệt vì `pi-batch` không chọn `multi_edit` ở Floating UI.
    - `node ~/omp-to-pi-lab/runtime/run-paired-bench.mjs --agents omp,pi,pi-batch --rounds 3 --guard on --verify --out /tmp/pi-bench-guard-on`
    - `node ~/omp-to-pi-lab/runtime/run-paired-bench.mjs --agents pi,pi-batch --rounds 3 --guard off --verify --out /tmp/pi-bench-guard-off`
-3. Chạy lại test gốc + probe độc lập trên các patch đạt `typecheck`, báo median / min–max / tỷ lệ qua test và cập nhật `docs/features/migration.md`.
 
 ## Ràng buộc và kiểm tra
 - Chỉ gửi mã công khai được phép. Không đọc/sao chép `agent/auth.json`, nhập DB OMP cũ, sửa global hoặc gỡ OMP. Không chạy phát hành thật. Dùng bản sao repo tin cậy, không động vào production.
