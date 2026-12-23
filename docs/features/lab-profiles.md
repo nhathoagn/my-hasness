@@ -10,7 +10,7 @@ Không cần nạp công cụ web và multi-agent vào mọi phiên coding. Cấ
 - Mặc định: TypeScript/JavaScript LSP, gồm TSX/JSX. Có điều hướng và diagnostics, không có thao tác rename tự động từ pi-lsp.
 - `--frontend`: LSP, hook fe-kit, rule FE và bộ skill frontend. Xem [vận hành và giới hạn](migration.md).
 - `--research`: tìm kiếm và đọc URL thay cho LSP. Tìm kiếm tự động gửi truy vấn công khai tới Exa trước. Extension chỉ chuyển cùng truy vấn sang DuckDuckGo khi phân loại lỗi là `quota`, `network`, `transient` hoặc `invalid-response`. Lỗi xác thực và lỗi `unknown` không chuyển nguồn. Chỉ định `provider` trực tiếp sẽ bỏ qua chuyển nguồn. Nếu đã biết URL, dùng `fetch_content` thay vì tìm kiếm. Tắt cookie trình duyệt và bật retrieval-only cho extension, không tắt model chính.
-- `--team`: subagent thay cho LSP. Yêu cầu dùng `lab-scout` khi chỉ cần đọc. Scout chỉ có read, grep, find, ls và không sao chép hội thoại cha. Không đồng nghĩa cách ly hệ thống file.
+- `--team`: subagent thay cho LSP. Dùng `lab-scout` khi chỉ cần đọc/khám phá và `lab-reviewer` khi cần review độc lập (phân loại **Blocking** vs **Non-blocking**, dẫn `file:line`). Cả hai đều chỉ có `read, grep, find, ls`, `inherit_context: false` và `locked: true` (khóa override). Không đồng nghĩa cách ly hệ thống file.
 - `--plain`: không nạp các extension và prompt của lab; dùng cùng tài khoản Pi Lab.
  
 `PI_LAB_PROJECT="$PWD" ~/omp-to-pi-lab/pi-lab --graph --memory --frontend` mở frontend với hai server MCP. Kiểm tra bằng `/mcp`. `--plain` không nạp hai server này.

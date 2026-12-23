@@ -15,8 +15,8 @@ function duration(minutes: number) {
   if (minutes < 60) return `${minutes}m`
   const days = Math.floor(minutes / 1440)
   const hours = Math.floor(minutes / 60) % 24
-  if (days) return `${days}d${hours ? `${hours}h` : ''}`
-  return `${hours}h${minutes % 60 ? `${minutes % 60}m` : ''}`
+  if (days) return `${days}d${hours ? ` ${hours}h` : ''}`
+  return `${hours}h${minutes % 60 ? ` ${minutes % 60}m` : ''}`
 }
 
 export function observeCodexQuota(pi: ExtensionAPI) {
@@ -52,9 +52,15 @@ export function observeCodexQuota(pi: ExtensionAPI) {
   pi.on('session_start', () => { plan = ''; windows = [] })
   return (now: number) => ({
     plan,
-    limits: windows.filter(w => w.reset * 1000 > now).map(w => ({
-      percent: w.percent,
-      text: `${duration(w.minutes)} ${w.percent}% used (${duration(Math.ceil((w.reset * 1000 - now) / 60000))})`,
-    })),
+    limits: windows.filter(w => w.reset * 1000 > now).map(w => {
+      const window = duration(w.minutes)
+      const reset = duration(Math.ceil((w.reset * 1000 - now) / 60000))
+      return {
+        window,
+        percent: w.percent,
+        reset,
+        text: `${window} ${w.percent}% (${reset})`,
+      }
+    }),
   })
 }

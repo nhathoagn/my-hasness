@@ -29,7 +29,7 @@ Chạy `PI_LAB_PROJECT="$PWD" ~/omp-to-pi-lab/pi-lab --frontend` tại gốc d�
 Không coi hook là sandbox. Cơ chế kiểm tra cuối lượt không thu hồi câu trả lời đã stream. Khi không có Git, runner không ghi được receipt. Skill OMP có thể tham chiếu tool chỉ có trên OMP. Không tự động kích hoạt toàn bộ hook FE trong phiên thường. Không chạy hai agent ghi lên cùng file.
 
 ### Bảo trì và quay lại
-Dùng `~/omp-to-pi-lab/pi-lab --plain` để tắt extension Lab, hoặc mở `omp`. Trước khi nâng cấp lưu bản riêng của launcher, manifest, lockfile, extension, cấu hình và phiên bản plugin. Không đưa `agent/auth.json`, session hoặc memory vào Git. Thử `npm ci --ignore-scripts` trên bản sao runtime, chạy `node_modules/.bin/tsc -p .`, `npm audit --omit=dev`, kiểm tra TUI, hooks, LSP, web và handoff trước khi thay bản đang dùng. Nếu lỗi, phục hồi bản đã lưu. Audit lần đo: 1 low, 6 moderate, 0 high, 0 critical.
+Chạy `~/omp-to-pi-lab/runtime/healthcheck.sh` để kiểm tra nhanh offline (cú pháp launcher/script, `tsc -p runtime`, sự tồn tại của 3 plugin ngoài repo, `.gitignore` cho `agent/auth.json`, và ZIP benchmark). Thêm cờ `--audit` trước khi nâng cấp để chạy `npm audit --omit=dev` trong `runtime/` và `memory-engine/`. Dùng `~/omp-to-pi-lab/pi-lab --plain` để tắt extension Lab, hoặc mở `omp`. Trước khi nâng cấp lưu bản riêng của launcher, manifest, lockfile, extension, cấu hình và phiên bản plugin. Không đưa `agent/auth.json`, session hoặc memory vào Git. Thử `npm ci --ignore-scripts` trên bản sao runtime, chạy `node_modules/.bin/tsc -p .`, `npm audit --omit=dev`, kiểm tra TUI, hooks, LSP, web và handoff trước khi thay bản đang dùng. Nếu lỗi, phục hồi bản đã lưu. Audit ngày 23/12/2026: `runtime/` có 1 low, 3 moderate, 6 high, 0 critical (6 high/moderate từ `domutils`/`css-what` trong chuỗi `pi-web-access` chưa có bản vá; `minimatch`/`semver` cần nâng `@earendil-works/pi-coding-agent` lên 1.11.0); `memory-engine/` có 0 lỗ hổng.
 
 ## 7. Checklist Done
 - [x] Ghi chú tồn tại sau khi mở lại, không đi sang thư mục khác, xóa được. Resume và chuyển bản nháp handoff đã chạy trong terminal.
@@ -141,6 +141,25 @@ Tổng thời gian CLI, không tính cài đặt và kiểm tra ngoài: OMP 19.8
   - Ở **482.826** token và cả khi chỉ vừa vượt nhẹ ngưỡng ở **452.872** token: **auto-compaction (`reason: threshold`) đều kích hoạt**, nhưng đều thất bại trong ~6 s với lỗi `Auto-compaction failed: Summarization failed: generation hit the token cap and the summary is incomplete`.
   - **Nguyên nhân:** `pi-ai` (`openai-responses-shared.js:801-803`) ánh xạ `incomplete: max_output_tokens` từ Codex Responses sang `stopReason: "length"`, và `pi-coding-agent` (`compaction.js:461`) từ chối lưu summary chưa hoàn chỉnh. Pi giữ nguyên context và vẫn trả đúng mã thử (10,22–10,92 s). Khác với thử nghiệm trước ở ngưỡng nhỏ (3,4K–5,4K token, nén thành công), việc tóm tắt một lượt ~450K token bằng dữ liệu giả trên `openai-codex/gpt-6.2-sol` đang chạm trần output/giới hạn endpoint.
   - **Đã khắc phục (`runtime/chunked-compaction.mjs`, nạp mặc định trong `pi-lab` trừ `--plain`):** hook `session_before_compact` chỉ kích hoạt khi `tokensBefore >= 120.000`, chia hội thoại thành các chunk ≤240.000 ký tự và tóm tắt cuốn chiếu với `maxTokens: 4096` (tự fallback về cơ chế mặc định nếu lỗi hoặc abort). Kiểm thử thật ở **452.877 token**: `reason: threshold`, `errorMessage: null`, summary **377 ký tự** giữ đúng `LAB-COMPACT-CHUNK-454K-6182` (45,04 s); lượt recall kế tiếp giảm từ **452.877 → 52.891 token (−88,3%)**, trả đúng mã trong **1,73 s** và không lặp lỗi compaction.
+
+### Benchmark 3 vòng × 3 monorepo × 3 agent — 23/12/2026 (27/27 PASS)
+
+Chạy `runtime/run-paired-bench.mjs --agents omp,pi,pi-batch --rounds 3 --guard on --verify --out /tmp/pi-bench-guard-on` (`openai-codex/gpt-6.2-sol`, low, đảo thứ tự qua 3 vòng). Cả **27/27 lượt đều đạt** `typecheck`, `originalTests`, probe độc lập và không có lỗi mạng (`errorMessage: ""`).
+
+| Repo | Agent | Median giây (min–max) | Median total tokens | Tỷ lệ pass |
+|---|---|---:|---:|---:|
+| Changesets | OMP | 44,43 (42,94–46,76) | 37.315 | 3/3 |
+| Changesets | Pi | 52,12 (52,08–52,52) | 42.296 | 3/3 |
+| Changesets | Pi `--batch` | 62,24 (60,73–71,62) | 40.987 | 3/3 |
+| TanStack Query | OMP | 25,51 (22,94–33,05) | 28.136 | 3/3 |
+| TanStack Query | Pi | 32,17 (31,52–32,52) | **18.268** | 3/3 |
+| TanStack Query | Pi `--batch` | 36,78 (35,58–41,37) | 18.886 | 3/3 |
+| Floating UI | OMP | 33,65 (30,24–39,01) | 34.861 | 3/3 |
+| Floating UI | Pi | 41,58 (36,65–53,92) | **31.506** | 3/3 |
+| Floating UI | Pi `--batch` | 50,16 (46,82–59,30) | 32.413 | 3/3 |
+
+- **Tổng các median trên 3 repo:** OMP `103,59 s / 100.312 tok` (`agentStarts: 1`, không Guard/LSP) so với Pi Lab `125,87 s / 92.070 tok` (`agentStarts: 2`, có Guard + LSP, **−8,2% token so với OMP**) và Pi `--batch` `149,18 s / 92.286 tok`.
+- **Kết luận cho `--batch`:** **giữ opt-in (không bật mặc định).** `pi-batch` gọi `multi_edit` ổn định (9/9 lượt đều dùng, `10/10` ở round 2 Changesets gọi 2 lần), hữu ích khi cần rollback nguyên tử và khóa `.git/pi-batch.lock`, nhưng chậm hơn `pi` gốc từ **+4,6 s đến +10,1 s median** do tuần tự hóa 1 JSON lớn và chạy nối tiếp các `edit` + `pi-lsp` lồng nhau.
 
 ## 8. Quyết định chuyển đổi
 **Hybrid.** Ưu tiên OMP khi phải sửa nhiều file theo cùng quy tắc. Pi phù hợp với refactor xuyên package khi có baseline, regression và người kiểm tra trước khi tích hợp. Giữ OMP mặc định cho thay đổi rủi ro cao, quy tắc FE và phát hành. Chưa đo độ biến thiên qua nhiều lượt mỗi repo, phát hành thật hoặc phiên dài ở ngưỡng thật. Không nhập DB OMP cũ hoặc gỡ OMP.

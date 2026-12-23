@@ -1,8 +1,8 @@
 # Handoff — OMP → Pi Lab | 22/12/2026
 
 - **Mục tiêu:** chuyển dần coding, refactor lớn và deep research sang Pi, không đánh đổi độ tin cậy.
-- **Hiện tại:** đã hoàn tất `multi_edit` (`--batch`), benchmark lại 3 monorepo (`--verify`), tách overhead Guard trên TanStack Query và test context 400K–482K. Xem chi tiết số đo trong [migration.md](docs/features/migration.md).
-- **Quyết định:** hybrid, giữ OMP mặc định. Đã thử 400K–482K và sửa lỗi auto-compaction ngưỡng 450K bằng `runtime/chunked-compaction.mjs` (452.877 → 52.891 token, −88,3%, giữ đúng mã).
+- **Hiện tại:** đã hoàn tất benchmark **3 vòng × 3 monorepo × 3 agent (27/27 PASS)**, sửa lỗi auto-compaction 450K (`chunked-compaction.mjs`), tách Guard trên TanStack Query, chỉnh lại UI `prompt-editor.ts` (khung thoáng nét đứt `-`, giống ảnh mẫu), thêm reviewer chỉ đọc `agent/agents/lab-reviewer.md` (Stage 5) và `runtime/healthcheck.sh` (Stage 11). Xem chi tiết số đo trong [migration.md](docs/features/migration.md).
+- **Quyết định:** hybrid, giữ OMP mặc định cho thay đổi rủi ro cao/phát hành. **Giữ `--batch` opt-in** (chậm hơn `pi` gốc +4,6 s đến +10,1 s median nhưng có rollback nguyên tử). Đã thử 400K–482K và sửa lỗi auto-compaction ngưỡng 450K bằng `runtime/chunked-compaction.mjs` (452.877 → 52.891 token, −88,3%, giữ đúng mã).
 - **Root:** `~/omp-to-pi-lab` là Git repo (branch `main`, remote `https://github.com/nhathoagn/my-hasness.git`), đã `.gitignore` toàn bộ `auth.json`, `sessions/`, `mnemopi/`, `project-memory/`, cache và `node_modules/`.
 - **Tài liệu:** [Migration và số đo](docs/features/migration.md) · [Profiles](docs/features/lab-profiles.md) · [Editor](docs/features/prompt-editor.md) · [Yêu cầu gốc](workspace/OMP-to-Pi-Master-Prompt.md).
 
@@ -26,10 +26,8 @@
 - Không suy rộng: OMP tắt extensions/rules/LSP; Pi giữ Guard, thêm một retry mỗi ca vì model không có shell. Cache và tải mạng không kiểm soát. Chưa tách chi phí Guard khỏi chênh lệch edit.
 
 ## Next Steps — bắt đầu từ đây
-1. (Tùy chọn) Commit & push các thay đổi mới (`pi-lab`, `runtime/chunked-compaction.mjs`, `docs/features/migration.md`, `HANDOFF.md`) lên `origin/main`.
-2. (Tùy chọn) Chạy thêm vòng lặp (`--rounds 3`) cho `changesets`, `query`, `floating` nếu cần đo median/độ phân tán thay cho 1 lượt đơn lẻ hiện tại, đặc biệt vì `pi-batch` không chọn `multi_edit` ở Floating UI.
-   - `node ~/omp-to-pi-lab/runtime/run-paired-bench.mjs --agents omp,pi,pi-batch --rounds 3 --guard on --verify --out /tmp/pi-bench-guard-on`
-   - `node ~/omp-to-pi-lab/runtime/run-paired-bench.mjs --agents pi,pi-batch --rounds 3 --guard off --verify --out /tmp/pi-bench-guard-off`
+1. (Chờ xác nhận) Commit & push các thay đổi hiện tại (`agent/agents/lab-reviewer.md`, `runtime/healthcheck.sh`, `runtime/prompt-editor.ts`, `runtime/codex-quota.ts`, `docs/features/lab-profiles.md`, `docs/features/migration.md`, `HANDOFF.md`) cùng commit `a9ba56d` lên `origin/main` (`https://github.com/nhathoagn/my-hasness.git`).
+2. (Tùy chọn) Thử song song thực tế (Stage 8) trên repo công việc hằng ngày; kiểm chứng phát hành thật khi có nhu cầu; chạy `runtime/healthcheck.sh --audit` trước khi nâng cấp gói.
 
 ## Ràng buộc và kiểm tra
 - Chỉ gửi mã công khai được phép. Không đọc/sao chép `agent/auth.json`, nhập DB OMP cũ, sửa global hoặc gỡ OMP. Không chạy phát hành thật. Dùng bản sao repo tin cậy, không động vào production.

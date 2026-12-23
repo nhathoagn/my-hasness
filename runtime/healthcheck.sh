@@ -1,0 +1,55 @@
+#!/bin/sh
+set -eu
+lab="$HOME/omp-to-pi-lab"
+plugins="${PI_LAB_PLUGINS:-$HOME/Documents}"
+audit=0
+
+for arg in "$@"; do
+  case "$arg" in
+    --audit) audit=1 ;;
+    *)
+      printf 'Usage: %s [--audit]\n' "$0" >&2
+      exit 2
+      ;;
+  esac
+done
+
+sh -n "$lab/pi-lab"
+sh -n "$lab/runtime/healthcheck.sh"
+
+for script in \
+  "$lab/runtime/evidence-bridge.mjs" \
+  "$lab/runtime/batch-edit.mjs" \
+  "$lab/runtime/chunked-compaction.mjs" \
+  "$lab/runtime/run-paired-bench.mjs"
+do
+  node --check "$script"
+done
+
+"$lab/runtime/node_modules/.bin/tsc" -p "$lab/runtime"
+
+for plugin in \
+  "$plugins/dev-kit/extensions/dev-kit-guards.mjs" \
+  "$plugins/evidence-guard/extensions/evidence-guard.mjs" \
+  "$plugins/plugin-architecture/extensions/fe-gate.ts"
+do
+  if [ ! -f "$plugin" ]; then
+    printf 'MISSING plugin: %s\n' "$plugin" >&2
+    exit 1
+  fi
+done
+
+if [ -d "$lab/.git" ]; then
+  git -C "$lab" check-ignore -q agent/auth.json
+fi
+
+unzip -tq "$lab/workspace/paired-monorepos.zip" >/dev/null
+
+if [ "$audit" -eq 1 ]; then
+  (cd "$lab/runtime" && npm audit --omit=dev)
+  if [ -f "$lab/memory-engine/package-lock.json" ]; then
+    (cd "$lab/memory-engine" && npm audit --omit=dev)
+  fi
+fi
+
+printf 'PASS: pi-lab healthcheck\n'
