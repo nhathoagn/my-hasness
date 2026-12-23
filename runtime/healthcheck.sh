@@ -19,7 +19,6 @@ sh -n "$lab/runtime/healthcheck.sh"
 
 for script in \
   "$lab/runtime/evidence-bridge.mjs" \
-  "$lab/runtime/batch-edit.mjs" \
   "$lab/runtime/chunked-compaction.mjs" \
   "$lab/runtime/run-paired-bench.mjs"
 do

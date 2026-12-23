@@ -5,104 +5,52 @@ lab="$HOME/omp-to-pi-lab"
 cd "${PI_LAB_PROJECT:-$lab/workspace}"
 export PI_CODING_AGENT_DIR="$lab/agent"
 export PI_CODING_AGENT_SESSION_DIR="$lab/agent/sessions"
+export PI_AGENT_DIR="$PI_CODING_AGENT_DIR"
 export DISABLE_TELEMETRY=1
 modules="$lab/runtime/node_modules"
 export PI_LAB_PLUGINS="$HOME/Documents"
-export PI_LAB_PROFILE=code PI_LAB_GRAPH=0 PI_LAB_MEMORY=0 PI_LAB_BATCH=0 PI_LAB_BROWSER=0 PI_LAB_TEAM=0
-export PI_LAB_CONTEXT=0 PI_LAB_BRAID=0 PI_LAB_SLEEP=0 PI_LAB_SANDBOX=0 PI_LAB_STATUSLINE=0
+export PI_LAB_PROFILE=code PI_LAB_GRAPH=0 PI_LAB_MEMORY=0
+
+if [ "${1:-}" = --plain ]; then
+  shift
+  exec "$modules/.bin/pi" --no-context-files --no-skills --no-extensions --no-prompt-templates "$@"
+fi
+
 if [ -z "${PI_LAB_AUTO+x}" ]; then
   if [ -t 1 ]; then PI_LAB_AUTO=1; else PI_LAB_AUTO=0; fi
 fi
 export PI_LAB_AUTO
-while [ "$#" -gt 0 ]; do
-  case "$1" in
-    --graph) export PI_LAB_GRAPH=1 ;;
-    --memory) export PI_LAB_MEMORY=1 ;;
-    --batch) export PI_LAB_BATCH=1 ;;
-    --browser) export PI_LAB_BROWSER=1 ;;
-    --team) export PI_LAB_TEAM=1 ;;
-    --context) export PI_LAB_CONTEXT=1 ;;
-    --braid) export PI_LAB_BRAID=1 ;;
-    --sleep) export PI_LAB_SLEEP=1 ;;
-    --sandbox) export PI_LAB_SANDBOX=1 ;;
-    --statusline) export PI_LAB_STATUSLINE=1 ;;
-    *) break ;;
-  esac
-  shift
-done
-case "${1:-}" in
-  --plain)
-    shift
-    exec "$modules/.bin/pi" --no-context-files --no-skills --no-extensions --no-prompt-templates "$@"
-    ;;
-  --research)
-    shift
-    set -- -e "$modules/pi-web-access/dist/index.js" --prompt-template "$lab/runtime/research.md" "$@"
-    ;;
-  *)
-    auto_frontend=0
-    if [ "$PI_LAB_AUTO" = 1 ]; then
-      export PI_LAB_TEAM=1 PI_LAB_CONTEXT=1 PI_LAB_SLEEP=1
-      if command -v agent-browser >/dev/null 2>&1; then export PI_LAB_BROWSER=1; fi
-      if [ -x "$HOME/.local/bin/codebase-memory-mcp" ]; then export PI_LAB_GRAPH=1; fi
-      if [ -d "$lab/memory-engine/node_modules/@oh-my-pi/pi-mnemopi" ]; then export PI_LAB_MEMORY=1; fi
-      if [ "${1:-}" != --frontend ] && [ -f "$PWD/package.json" ] && grep -qE '"(react|next|vue|nuxt|svelte|@angular/core|vite)"' "$PWD/package.json"; then
-        auto_frontend=1
-      fi
-    fi
-    if [ "${1:-}" = --frontend ] || [ "$auto_frontend" = 1 ]; then
-      if [ "${1:-}" = --frontend ]; then shift; fi
-      export PI_LAB_PROFILE=frontend
-      set -- -e "$PI_LAB_PLUGINS/plugin-architecture/extensions/fe-gate.ts" \
-        --skill "$PI_LAB_PLUGINS/plugin-architecture/skills" \
-        --skill "$PI_LAB_PLUGINS/dev-kit/skills" \
-        --skill "$modules/modern-web-guidance/skills" "$@"
-    fi
-    if [ "$PI_LAB_BATCH" = 1 ]; then
-      set -- -e "$lab/runtime/batch-edit.mjs" "$@"
-    fi
-    export PI_AGENT_DIR="$PI_CODING_AGENT_DIR"
-    set -- -e "$modules/pi-lsp/extensions/pi-lsp/index.ts" "$@"
-    ;;
-esac
-if [ "$PI_LAB_TEAM" = 1 ]; then
-  set -- -e "$modules/@gotgenes/pi-subagents/src/index.ts" "$@"
-fi
-if [ "$PI_LAB_BROWSER" = 1 ]; then
-  set -- --prompt-template "$lab/runtime/browser.md" "$@"
+
+set -- -e "$modules/pi-lsp/extensions/pi-lsp/index.ts" "$@"
+
+if [ "$PI_LAB_AUTO" = 1 ]; then
+  if [ -x "$HOME/.local/bin/codebase-memory-mcp" ]; then export PI_LAB_GRAPH=1; fi
+  if [ -d "$lab/memory-engine/node_modules/@oh-my-pi/pi-mnemopi" ]; then export PI_LAB_MEMORY=1; fi
+  set -- \
+    -e "$modules/@gotgenes/pi-subagents/src/index.ts" \
+    -e "$modules/context-mode/pi/index.js" --skill "$modules/context-mode/pi/skills" \
+    -e "$modules/pi-sleep-agent/extension/index.ts" --skill "$modules/pi-sleep-agent/skills" \
+    -e "$modules/pi-web-access/dist/index.js" --prompt-template "$lab/runtime/research.md" "$@"
   if command -v agent-browser >/dev/null 2>&1; then
+    set -- --prompt-template "$lab/runtime/browser.md" "$@"
     browser_skills="$(agent-browser skills path 2>/dev/null | head -n 1 || true)"
     if [ -n "$browser_skills" ] && [ -d "$browser_skills" ]; then
       set -- --skill "$browser_skills" "$@"
     fi
   fi
-fi
-if [ "$PI_LAB_BRAID" = 1 ] && [ "$PI_LAB_SANDBOX" = 1 ]; then
-  printf 'Cannot combine --braid and --sandbox (both override read/edit/write/bash).\n' >&2
-  exit 2
-fi
-if [ "$PI_LAB_CONTEXT" = 1 ]; then
-  set -- -e "$modules/context-mode/pi/index.js" --skill "$modules/context-mode/pi/skills" "$@"
-fi
-if [ "$PI_LAB_BRAID" = 1 ]; then
-  set -- -e "$modules/pi-braid/src/index.ts" --skill "$modules/pi-braid/skills" "$@"
-fi
-if [ "$PI_LAB_SLEEP" = 1 ]; then
-  set -- -e "$modules/pi-sleep-agent/extension/index.ts" --skill "$modules/pi-sleep-agent/skills" "$@"
-fi
-if [ "$PI_LAB_SANDBOX" = 1 ]; then
-  set -- -e "$modules/pi-deltabox/dist/extension.js" "$@"
-fi
-if [ "$PI_LAB_STATUSLINE" = 1 ]; then
-  set -- -e "$modules/@reedchan/statusline/extensions/statusline/index.ts" "$@"
-fi
-if [ "${PI_LAB_UI:-1}" = 1 ]; then
-  if [ "$PI_LAB_STATUSLINE" = 1 ]; then
-    set -- -e "$lab/runtime/omp-tui.ts" "$@"
-  else
-    set -- -e "$lab/runtime/prompt-editor.ts" -e "$lab/runtime/omp-tui.ts" "$@"
+  if [ -f "$PWD/package.json" ] && grep -qE '"(react|next|vue|nuxt|svelte|@angular/core|vite)"' "$PWD/package.json"; then
+    export PI_LAB_PROFILE=frontend
+    set -- -e "$PI_LAB_PLUGINS/plugin-architecture/extensions/fe-gate.ts" \
+      --skill "$PI_LAB_PLUGINS/plugin-architecture/skills" \
+      --skill "$PI_LAB_PLUGINS/dev-kit/skills" \
+      --skill "$modules/modern-web-guidance/skills" "$@"
   fi
 fi
+
+if [ "${PI_LAB_UI:-1}" = 1 ]; then
+  set -- -e "$lab/runtime/prompt-editor.ts" -e "$lab/runtime/omp-tui.ts" "$@"
+fi
+
 exec "$modules/.bin/pi" --no-context-files --no-skills \
   -e "$lab/runtime/project-memory.ts" \
   -e "$lab/runtime/chunked-compaction.mjs" \

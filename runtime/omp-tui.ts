@@ -76,7 +76,6 @@ export default function ompTui(pi: ExtensionAPI) {
   })
 
   if (!process.stdout.isTTY) return
-  if (process.env.PI_LAB_BRAID === '1' || process.env.PI_LAB_SANDBOX === '1') return
   const cwd = process.cwd()
 
   const readTool = createReadToolDefinition(cwd)
