@@ -1,0 +1,122 @@
+# [FEAT] Vận hành Pi Lab song song với OMP
+
+## TL;DR
+Giữ OMP cho các thay đổi rủi ro cao. Dùng Pi Lab theo [chế độ](lab-profiles.md) trong dự án tin cậy. Chưa đổi lệnh mặc định của máy.
+
+## 1. Bối cảnh & Mục tiêu
+Chạy Pi 1.10.0 bên cạnh OMP 19.8.6, thử điều hướng, refactor và nghiên cứu mà không chuyển file đăng nhập hoặc sửa cấu hình OMP.
+
+## 2. Phạm vi
+Các chế độ ngoài `--plain` nạp memory, handoff, dev-kit guards và Evidence Guard. `--frontend` thêm fe-kit và 14 skill từ hai gói. Launcher dùng trực tiếp `~/Documents/dev-kit`, `~/Documents/plugin-architecture` và `~/Documents/evidence-guard`. Giữ ba thư mục này. Xem [các cờ MCP](lab-profiles.md) để bật Codebase Memory và Mnemopi.
+
+## 3. User Story & Flow
+Chạy `PI_LAB_PROJECT="$PWD" ~/omp-to-pi-lab/pi-lab --frontend` tại gốc dự án. Để áp dụng AGENTS.md của repo tin cậy, thêm `--append-system-prompt "$PWD/AGENTS.md"` nếu có file đó.
+
+- `/remember Dùng pnpm cho dự án này` thay toàn bộ ghi chú đã ghim của thư mục. Tối đa 2.000 ký tự. Ghi chú được gửi kèm lượt hỏi tiếp theo; không ghi bí mật.
+- `/recall` hiển thị tại chỗ. `/forget` xóa ghi chú trên đĩa, không xóa hội thoại đã lưu.
+- `/handoff <mục tiêu>` dùng model tổng hợp hội thoại hiện tại. Xem lại trước khi chấp nhận. Pi mở phiên mới và đặt bản nháp vào ô nhập, chưa gửi. Handoff có thể tốn quota.
+- `--continue` mở lại phiên trong cùng thư mục. `/compact` yêu cầu tóm tắt theo nhu cầu.
+
+## 4. Specs Chi Tiết
+`runtime/project-memory.ts` lưu một ghi chú riêng theo đường dẫn vật lý, ngoài repo. Không nhập lịch sử Mnemopi, không tự học. `agent/settings.json` dành riêng 50.000 token dự phòng và giữ 24.000 token gần nhất khi nén cho `openai-codex/gpt-6.2-sol`. Các model khác dùng mặc định. Chưa đo hiệu quả ở phiên đầy context.
+
+`--memory` dùng Mnemopi 19.8.7 và Bun 1.5.0 cài riêng bằng npm ở `memory-engine/`. Khi phục hồi, dùng `npm ci --ignore-scripts` trong cả `runtime/` và `memory-engine/`. `--graph` cần `~/.local/bin/codebase-memory-mcp` hỗ trợ `--tool-profile=analysis`. Không thay đổi thiết lập daemon hoặc index của OMP.
+
+## 5. Cách Triển Khai
+`pi-lab` chọn extension và skill. `runtime/evidence-bridge.mjs` tải rule từ plugin, kiểm tra lệnh trước khi chạy và dùng `agent_before_settle` để yêu cầu sửa một lần. Không thay thế hoàn toàn `session_stop` của OMP. Trong repo Git, chạy `node "$HOME/Documents/evidence-guard/scripts/guard.mjs" verify --all` khi có `.evidence-guard.json`; nếu không có, dùng `verify --` theo sau là lệnh kiểm tra cụ thể. Không dùng receipt của dự án khác.
+
+## 6. Trường hợp đặc biệt & Rủi ro
+Không coi hook là sandbox. Cơ chế kiểm tra cuối lượt không thu hồi câu trả lời đã stream. Khi không có Git, runner không ghi được receipt. Skill OMP có thể tham chiếu tool chỉ có trên OMP. Không tự động kích hoạt toàn bộ hook FE trong phiên thường. Không chạy hai agent ghi lên cùng file.
+
+### Bảo trì và quay lại
+Dùng `~/omp-to-pi-lab/pi-lab --plain` để tắt extension Lab, hoặc mở `omp`. Trước khi nâng cấp lưu bản riêng của launcher, manifest, lockfile, extension, cấu hình và phiên bản plugin. Không đưa `agent/auth.json`, session hoặc memory vào Git. Thử `npm ci --ignore-scripts` trên bản sao runtime, chạy `node_modules/.bin/tsc -p .`, `npm audit --omit=dev`, kiểm tra TUI, hooks, LSP, web và handoff trước khi thay bản đang dùng. Nếu lỗi, phục hồi bản đã lưu. Audit lần đo: 1 low, 6 moderate, 0 high, 0 critical.
+
+## 7. Checklist Done
+- [x] Ghi chú tồn tại sau khi mở lại, không đi sang thư mục khác, xóa được. Resume và chuyển bản nháp handoff đã chạy trong terminal.
+- [x] Thử guard trong repo Git tạm, sự kiện mock: chặn push, file sinh tự động và ghi TSX thiếu khai báo; chặn commit trước receipt, cho phép sau khi `node --check sum.js` qua. Không commit/push.
+- [x] So sánh ba ca trên model `openai-codex/gpt-6.2-sol`, thinking low, không lưu phiên. Mỗi ca chạy một lần theo cặp, không kiểm soát cache. OMP tắt rules, context files, skills và extension; Pi dùng launcher với giới hạn công cụ tương ứng. Không phải cấu hình hằng ngày tương đương hoàn toàn.
+
+| Ca | OMP | Pi Lab |
+|---|---|---|
+| Giữ 0, mặc định 7 khi null, không tool | 2,53 s; đúng | 4,28 s; đúng |
+| Tìm định nghĩa, import, nơi gọi bằng read | 6,97 s; 22,4,57 | 15,78 s; đúng 22,4,58 |
+| Đổi tên qua 2 bản sao TS bằng read/edit | 7,15 s; đúng | 13,85 s; đúng, có thêm cảnh báo ngoài định dạng DONE |
+| Tổng input không tính cache | 12.712 | 8.538 |
+| Cache read | 11.368 | 10.469 |
+| Output | 220 | 401 |
+
+Hai bản đổi tên từ `observeCodexQuota` sang `trackCodexWindows` đúng từng byte so với phép thay duy nhất, đều qua tsc strict. Số dòng áp dụng cho bản trước đổi tên. Đây là dữ liệu thử, không đại diện cho hiệu năng dài hạn.
+
+### Bổ sung ngày 22/12/2026
+
+- Pi MCP: ghi một ghi chú giả vào Mnemopi và mở phiên mới. Cùng thư mục trả 1 kết quả, thư mục khác trả 0. Audit gói `memory-engine` không có cảnh báo tại thời điểm đo.
+- Compaction thủ công qua RPC, hội thoại giả, hạ `keepRecentTokens` xuống 128 trong thư mục thử. Từ 2.009 token xuống ước tính 1.600. Bản tóm tắt và trả lời sau nén đều giữ đúng mã thử. Không suy rộng sang ngưỡng tự động 500K.
+- `ecommerce-marketplace`: chạy pi-lsp với host mô phỏng, TypeScript thật, chỉ local. 55 tham chiếu `apiClient` trong 7 file. Thử đổi tên trong bộ nhớ bằng TypeScript 6.0.3, không ghi repo. 0 lỗi cú pháp và ngữ nghĩa trước và sau trong 7 file. Không kiểm tra template Vue hoặc regression nghiệp vụ. Graph có khoảng trống ở CSS và ảnh; không dùng số cạnh thay số tham chiếu LSP.
+- Hai agent cùng model `gpt-6.2-sol`, low, chỉ `read,edit`, một lượt mỗi bên trên bản sao dữ liệu giả 20 file. Đổi tên export, giữ nguyên alias và literal. Kiểm tra từng byte, tsc strict và 19 kết quả chạy đều đạt ở cả hai bên.
+
+| Chỉ số thử 20 file | OMP | Pi Lab |
+|---|---:|---:|
+| Giây | 40,49 | 45,71 |
+| Lượt gọi công cụ | 21 | 40 |
+| Input không tính cache | 7.139 | 5.227 |
+| Cache read | 11.881 | 5.979 |
+| Output | 1.726 | 1.913 |
+
+### Kiểm tra trước khi chuyển mặc định — 22/12/2026
+
+**Evidence Guard.** Trong repo Git tạm không có commit, Pi thật từng chỉ cảnh báo rồi dừng vì bridge kiểm tra khả năng tiếp tục trước khi thêm lời nhắc. Sau sửa, với `--tools write`, cả thiếu receipt và receipt cũ (`stale: ["default"]`) đều cho hai `agent_start` rồi một `agent_settled`: đúng một lần thử lại. Hủy lần hai qua RPC trả `aborted: true`, `abort.success: true`. Với `write,bash`, sửa rồi chạy `node "$HOME/Documents/evidence-guard/scripts/guard.mjs" verify -- node --check sum.js` trong cùng lượt cho `PASS`, exit 0 và không retry. Một lượt thử ban đầu không tạo được file; không tính lượt đó là kiểm chứng. Không thử commit hoặc push. Cảnh báo không chặn được nội dung đã stream hoặc buộc model chạy lệnh.
+
+**Refactor có regression.** Sáu bản sao [json-schema-traverse 1.0.0](https://www.npmjs.com/package/json-schema-traverse/v/1.0.0), tách `normalizeCallbacks` trong `index.js`, cùng prompt, `openai-codex/gpt-6.2-sol`, low, `read,edit`, không lưu phiên. Thứ tự Pi–OMP–OMP–Pi–Pi–OMP. Chạy 10 test gốc bằng `node:test` trước và sau, giữ nguyên fixture và test. Thời gian gồm khởi động CLI, không gồm test ngoài. Không kiểm soát cache hoặc tải mạng.
+
+| Công cụ | Ba lượt (giây) | Trung vị (giây) | Read / edit mỗi lượt | Test đạt |
+|---|---|---:|---|---:|
+| OMP | 13,27 / 8,59 / 11,27 | 11,27 | 2 / 1 | 30/30 |
+| Pi Lab | 15,38 / 12,58 / 12,26 | 12,58 | 1 / 1 | 30/30 |
+
+Đây là refactor một file. Chưa có cơ sở thêm công cụ sửa hàng loạt hay suy ra tốc độ trên monorepo.
+
+**Context.** RPC `--plain --approve` chỉ trên thư mục thử tự tạo, ngưỡng 1.000 token (`reserveTokens: 499000`, `keepRecentTokens: 128`). Hai lần `compaction_end` với `reason: threshold` đều giữ đúng mã giả trong summary và câu trả lời. Khi đoạn dài nằm ở lượt gần nhất, số token trước nén và tổng token lượt kế là 3.364 → 3.498; khi nằm đầu phiên là 5.399 → 1.139. Một ca không có điểm cắt phù hợp không nén dù vượt ngưỡng. Không thay cấu hình Lab và chưa thử ở ngưỡng thật 450.000.
+
+**Research.** Đối chiếu 3/3 trích dẫn với [bản gốc](https://www.rfc-editor.org/rfc/rfc8259.txt): [§4](https://www.rfc-editor.org/rfc/rfc8259.html#section-4) dùng SHOULD cho tên duy nhất, [§8.1](https://www.rfc-editor.org/rfc/rfc8259.html#section-8.1) dùng MUST cho UTF-8 ngoài hệ kín và MAY cho parser bỏ qua BOM. Exa giới hạn lượt, DuckDuckGo trả HTTP 202 và bộ đọc HTML lỗi. `fetch_content` với bản `.txt` ở chế độ `raw` đọc được. Một nguồn biết trước không chứng minh khả năng tìm và so sánh nhiều nguồn.
+
+**Agent con.** `--team` báo bỏ qua hai yêu cầu ghi đè `inherit_context` và `max_turns` của `lab-scout`. Scout báo chỉ có read, grep, find, ls và dẫn đúng `shared.txt:2`. Không thử vượt quyền. Hai tiến trình Pi sửa hai bản sao riêng từ `limit=17` thành 19 và 23; `git merge-file -p` trả 1 và đánh dấu xung đột, bản gốc vẫn là 17. Đây là phát hiện khi hợp nhất, không phải khóa ghi của Pi. Mỗi file chỉ có một người ghi.
+
+### Regression API và kiểm tra lại trích dẫn — 22/12/2026
+
+- Trên bản sao API nội bộ, TypeScript Language Server của Lab đổi tên ba service giỏ hàng, đơn hàng và thanh toán tại 38 vị trí trong 14 file. Năm file Vitest, gồm `ut-catalog.spec.ts`, đạt 644/644 trước và sau. TypeScript `--noEmit --incremental false` exit 0 sau đổi tên. Unit test dùng mock. Đây là kiểm tra LSP cục bộ, không phải model tự sửa repo.
+- Trên bản sao riêng, chạy `createApp()` đã biên dịch với PostgreSQL 16.9 tạm qua Unix socket. Dữ liệu giả, không gọi cổng thanh toán ngoài. Trước và sau cùng phép đổi tên, `node checkout.mjs` qua Guard exit 0. Giỏ hàng không có token trả 401, số lượng 0 trả 400, địa chỉ của người khác trả 404 và checkout giỏ rỗng trả 400. Hai yêu cầu xác nhận đồng thời cho mỗi đơn trả 201 và 409. Mỗi đơn chuyển sang PAID, tồn kho từ 3 còn 1, giỏ trống, ví nhận đúng một khoản 280.000. Hai ví có hai giao dịch, tổng 560.000. Script và DB chỉ dùng trong phiên thử.
+- **Lỗi độc lập:** `vitest run --config vitest.config.e2e.ts` trên bản sao chưa đổi tên thất bại 1/1. `test/app.e2e-spec.ts` mong `GET /` trả 200 và `Hello World!`, thực tế 404. `AppModule` không đăng ký `AppController`. Không sửa repo gốc.
+- Lượt research đầu có 7/8 anchor HTML hợp lệ. `/research` nay yêu cầu đọc nội dung khi nhận `responseId`, kiểm tra thẻ HTML và bỏ fragment chưa xác nhận. Khi giới hạn tool, cần cả `fetch_content` và `get_search_content` để đọc kết quả theo lô. Pi thật đã bác bỏ `#parse-json-from-bytes` và dẫn đúng [Infra](https://infra.spec.whatwg.org/#parse-json-bytes-to-a-javascript-value) cùng [Encoding](https://encoding.spec.whatwg.org/#utf-8-decode). Thử với URL biết trước, không chứng minh dịch vụ tìm kiếm ổn định. Đây là hướng dẫn cho model, không phải bộ chặn tự động.
+
+- Trên bản sao công khai [fast-uri 3.1.9](https://www.npmjs.com/package/fast-uri/v/3.1.9), Pi tự chuyển logic UUID và kiểm tra scheme giữa `index.js`, `lib/utils.js` và `lib/schemes.js`. Một lượt, chỉ `read,grep,edit`, không sửa test. Guard phát hiện receipt cũ và yêu cầu thử lại một lần. Bên ngoài phiên Pi, `npm run test:unit` qua Guard đạt 2.048/2.048 assertion trước và sau. So sánh thêm 288 kết quả hoặc lỗi của `parse`, `normalize`, `serialize`, `equal` với gói gốc đều trùng. Một gói ba file không đại diện cho monorepo.
+
+### Kiểm tra xuyên package, phát hành và tìm kiếm
+
+- Monorepo thử ghép bốn gói npm công khai: `ansi-regex@6.2.2`, `strip-ansi@7.1.2`, `string-width@7.2.0`, `wrap-ansi@9.0.2`. Pi chuyển ba gói nội bộ từ default sang named export, giữ API mặc định của `wrap-ansi`. Bảy file JS và `.d.ts` thay đổi. Consumer TypeScript strict và 96 phép so sánh với bản gốc đều đạt. Đây là workspace dựng riêng, không phải monorepo sản xuất.
+- Pi chạy `printf` với chuỗi lệnh làm dữ liệu trong repo thử, không thực hiện lệnh phát hành. Guard chặn cả ba chuỗi commit, push và tạo PR khi thiếu receipt hoặc receipt cũ. Khi chỉ HEAD có receipt hợp lệ, Guard chặn commit trên cây đã sửa nhưng cho in hai chuỗi còn lại. Kiểm tra riêng bằng event mock sau khi xác minh cây mới: commit được phép, push và PR bị chặn do HEAD không có receipt hiện hành. Với HEAD đã xác minh, dev-kit yêu cầu phê duyệt push và từ chối force push lên main. Không thử xuất bản thật.
+- Tìm kiếm: Pi tự tìm được RFC 9110 qua Exa thật. Với cùng lỗi Exa HTTP 429 giả lập, cấu hình ghim Exa trả lỗi, còn `searchRouting` trong [cấu hình profile](lab-profiles.md) giúp DuckDuckGo thật tìm được RFC 8259. Trong thử nghiệm hai endpoint mock, HTTP 503 và lỗi mạng chuyển nguồn; HTTP 401 và JSON hỏng mà extension xếp vào `unknown` không chuyển. Không bảo đảm có kết quả nếu cả hai nguồn bị giới hạn.
+
+### Refactor trên monorepo đã phát hành
+
+Bản sao [Changesets CLI 2.29.7](https://github.com/changesets/changesets/tree/8c065c4313e06e13ce48d6681aa9a253d69f655f) dùng `yarn.lock` gốc. [Patch của Pi](../../workspace/changesets-cli-2.29.7.patch) gom quy tắc chọn package cho `version` và `tag` vào `shouldSkipPackageFor`, giữ API `shouldSkipPackage`. Phạm vi: `should-skip-package`, `assemble-release-plan`, `apply-release-plan`, `cli`. Lượt đầu 67,01 giây, 15 lượt gọi công cụ, sửa 10 file nguồn (+37/−71). Pi chỉ có read, grep và edit. Bộ kiểm tra chạy bên ngoài phiên Pi.
+
+- Trước và sau: `tsc --noEmit` đạt. Năm suite Jest (assemble, apply, CLI run, tag, version) có 185 test đạt, 1 test `a package appears twice` bỏ qua từ bản gốc và 37 snapshot đạt. Bộ test dùng fixture và mock Git, không phát hành.
+- Sau sửa: ESLint và Prettier đạt trên 10 file. Kiểm tra độc lập 144 tổ hợp trạng thái private, version, ignore, hai cờ cho phép package private và thao tác version/tag. Không đổi test, snapshot hoặc lockfile.
+- Đây là một lượt trên mã nguồn công khai đã phát hành, không phải triển khai lên production hoặc thử trên dự án riêng. Không suy ra độ ổn định hay tốc độ tương đối với OMP từ một lượt.
+
+### So sánh theo cặp trên ba monorepo
+
+[Gói benchmark](../../workspace/paired-monorepos.zip) chứa `benchmark.json` với commit, prompt, số đo, lệnh và kết quả, sáu patch và các probe độc lập. Mỗi ca dùng hai bản sạch cùng commit. Cả hai chạy `openai-codex/gpt-6.2-sol`, low, chỉ `read,grep,edit`. Một lượt hoàn chỉnh mỗi bên, tuần tự, đảo thứ tự ở Query. Bỏ cặp Changesets bị gián đoạn do bộ đo và chạy lại cả cặp. Không lấy số từ lần thử Pi đơn lẻ ở trên.
+
+| Monorepo | Phạm vi | Giây OMP / Pi | Tool calls OMP / Pi | Test gốc đạt / probe đạt mỗi bên |
+|---|---|---:|---:|---:|
+| [Changesets](https://github.com/changesets/changesets/tree/8c065c4313e06e13ce48d6681aa9a253d69f655f) | Quy tắc version và tag, 4 gói | 55,70 / 49,69 | 6 / 15 | 185 / 144 |
+| [TanStack Query](https://github.com/TanStack/query/tree/ecdf96296b1dfcee617a5a5b9afdf2a42ad436ba) | Mặc định lưu cache và kiểu retry, 3 gói | 22,92 / 38,30 | 7 / 10 | 42 / 6 |
+| [Floating UI](https://github.com/floating-ui/floating-ui/tree/7c33a3d0198a9b523d54ae2c37cedb315a309452) | Vị trí, căn chỉnh, RTL, 2 gói | 41,44 / 46,53 | 10 / 17 | 45 / 25 |
+
+Mỗi bên đạt 272 test gốc, 37 snapshot và 175 ca độc lập. Một test Changesets bị skip sẵn. TypeScript và Prettier đạt cả sáu lượt, ESLint chỉ chạy trên Changesets. Test dùng mock Git, storage trong bộ nhớ và đồng hồ giả; không phát hành, không đo trình duyệt thật. Hai bản Changesets giống nhau từng byte trên 10 file sửa.
+
+Tổng thời gian CLI, không tính cài đặt và kiểm tra ngoài: OMP 19.8.7 mất 120,06 giây, Pi Lab 1.10.0 mất 134,52 giây. OMP gọi edit 4 lần, Pi 21 lần. Input không tính cache: 27.141 / 30.390; cache read: 67.021 / 104.640; output: 4.211 / 3.940 (OMP / Pi). Không quy đổi thành chi phí. OMP tắt extension, còn Pi Lab nhắc xác minh thêm một lần ở mỗi ca do không có shell. Không kiểm soát cache, tải mạng và tải máy. Kết quả phản ánh hai cấu hình này, không chứng minh công cụ nào luôn nhanh hơn.
+
+## 8. Quyết định chuyển đổi
+**Hybrid.** Ưu tiên OMP khi phải sửa nhiều file theo cùng quy tắc. Pi phù hợp với refactor xuyên package khi có baseline, regression và người kiểm tra trước khi tích hợp. Giữ OMP mặc định cho thay đổi rủi ro cao, quy tắc FE và phát hành. Chưa đo độ biến thiên qua nhiều lượt mỗi repo, phát hành thật hoặc phiên dài ở ngưỡng thật. Không nhập DB OMP cũ hoặc gỡ OMP.

@@ -1,0 +1,56 @@
+#!/bin/sh
+set -eu
+umask 077
+lab="$HOME/omp-to-pi-lab"
+cd "${PI_LAB_PROJECT:-$lab/workspace}"
+export PI_CODING_AGENT_DIR="$lab/agent"
+export PI_CODING_AGENT_SESSION_DIR="$lab/agent/sessions"
+modules="$lab/runtime/node_modules"
+export PI_LAB_PLUGINS="$HOME/Documents"
+export PI_LAB_PROFILE=code PI_LAB_GRAPH=0 PI_LAB_MEMORY=0 PI_LAB_BATCH=0
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --graph) export PI_LAB_GRAPH=1 ;;
+    --memory) export PI_LAB_MEMORY=1 ;;
+    --batch) export PI_LAB_BATCH=1 ;;
+    *) break ;;
+  esac
+  shift
+done
+case "${1:-}" in
+  --plain)
+    shift
+    exec "$modules/.bin/pi" --no-context-files --no-skills --no-extensions --no-prompt-templates "$@"
+    ;;
+  --research)
+    shift
+    set -- -e "$modules/pi-web-access/dist/index.js" --prompt-template "$lab/runtime/research.md" "$@"
+    ;;
+  --team)
+    shift
+    set -- -e "$modules/@gotgenes/pi-subagents/src/index.ts" "$@"
+    ;;
+  *)
+    if [ "${1:-}" = --frontend ]; then
+      shift
+      export PI_LAB_PROFILE=frontend
+      set -- -e "$PI_LAB_PLUGINS/plugin-architecture/extensions/fe-gate.ts" \
+        --skill "$PI_LAB_PLUGINS/plugin-architecture/skills" \
+        --skill "$PI_LAB_PLUGINS/dev-kit/skills" "$@"
+    fi
+    if [ "$PI_LAB_BATCH" = 1 ]; then
+      set -- -e "$lab/runtime/batch-edit.mjs" "$@"
+    fi
+    export PI_AGENT_DIR="$PI_CODING_AGENT_DIR"
+    set -- -e "$modules/pi-lsp/extensions/pi-lsp/index.ts" "$@"
+    ;;
+esac
+if [ "${PI_LAB_UI:-1}" = 1 ]; then
+  set -- -e "$lab/runtime/prompt-editor.ts" "$@"
+fi
+exec "$modules/.bin/pi" --no-context-files --no-skills \
+  -e "$lab/runtime/project-memory.ts" \
+  -e "$modules/@earendil-works/pi-coding-agent/examples/extensions/handoff.ts" \
+  -e "$lab/runtime/evidence-bridge.mjs" \
+  -e "$PI_LAB_PLUGINS/dev-kit/extensions/dev-kit-guards.mjs" \
+  --prompt-template "$lab/runtime/workflows" "$@"

@@ -1,0 +1,11 @@
+{
+  "retrievalOnly": true,
+  "allowBrowserCookies": false,
+  "toolActivation": "eager",
+  "searchRouting": {
+    "providers": ["exa", "duckduckgo"],
+    "fallbackOn": ["quota", "network", "transient", "invalid-response"]
+  },
+  "webSearch": { "allowedProviders": ["exa", "duckduckgo"] },
+  "fetch": { "defaultMode": "readable", "allowedModes": ["readable", "raw"] }
+}

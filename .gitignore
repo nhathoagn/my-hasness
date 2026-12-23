@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Secrets & local agent state (NEVER commit)
+agent/auth.json
+agent/sessions/
+agent/mnemopi/
+agent/project-memory/
+agent/models-store.json
+agent/duckduckgo-cooldown.json
+agent/pi-web-access/
+agent/web-search-cache/
+
+# OS & temp files
+.DS_Store
+*.log
+*.local
+.env
+.env.*

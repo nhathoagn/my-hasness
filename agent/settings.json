@@ -1,0 +1,14 @@
+{
+  "lastChangelogVersion": "1.10.0",
+  "defaultProvider": "openai-codex",
+  "defaultModel": "gpt-6.2-sol",
+  "compaction": {
+    "enabled": true,
+    "modelOverrides": {
+      "openai-codex/gpt-6.2-sol": {
+        "reserveTokens": 50000,
+        "keepRecentTokens": 24000
+      }
+    }
+  }
+}

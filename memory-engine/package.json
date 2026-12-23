@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@oh-my-pi/pi-mnemopi": "19.8.7",
+    "@oven/bun-darwin-aarch64": "1.5.0"
+  }
+}

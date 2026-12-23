@@ -1,0 +1,292 @@
+diff --git a/packages/apply-release-plan/src/index.ts b/packages/apply-release-plan/src/index.ts
+index 0c4bf33..39382ad 100644
+--- a/packages/apply-release-plan/src/index.ts
++++ b/packages/apply-release-plan/src/index.ts
+@@ -1,6 +1,6 @@
+ import { defaultConfig } from "@changesets/config";
+ import * as git from "@changesets/git";
+-import { shouldSkipPackage } from "@changesets/should-skip-package";
++import { shouldSkipPackageFor } from "@changesets/should-skip-package";
+ import {
+   ChangelogFunctions,
+   Config,
+@@ -166,10 +166,11 @@ export default async function applyReleasePlan(
+           // options to skip packages were added in v2, so we don't need to do it for v1 changesets
+           if (
+             !changeset.releases.find((release) =>
+-              shouldSkipPackage(packagesByName.get(release.name)!, {
+-                ignore: config.ignore,
+-                allowPrivatePackages: config.privatePackages.version,
+-              })
++              shouldSkipPackageFor(
++                packagesByName.get(release.name)!,
++                config,
++                "version"
++              )
+             )
+           ) {
+             touchedFiles.push(changesetPath);
+diff --git a/packages/assemble-release-plan/src/determine-dependents.ts b/packages/assemble-release-plan/src/determine-dependents.ts
+index 47e32b6..eeb3566 100644
+--- a/packages/assemble-release-plan/src/determine-dependents.ts
++++ b/packages/assemble-release-plan/src/determine-dependents.ts
+@@ -1,4 +1,4 @@
+-import { shouldSkipPackage } from "@changesets/should-skip-package";
++import { shouldSkipPackageFor } from "@changesets/should-skip-package";
+ import {
+   Config,
+   DependencyType,
+@@ -57,12 +57,7 @@ export default function determineDependents({
+         const dependentPackage = packagesByName.get(dependent);
+         if (!dependentPackage) throw new Error("Dependency map is incorrect");
+ 
+-        if (
+-          shouldSkipPackage(dependentPackage, {
+-            ignore: config.ignore,
+-            allowPrivatePackages: config.privatePackages.version,
+-          })
+-        ) {
++        if (shouldSkipPackageFor(dependentPackage, config, "version")) {
+           type = "none";
+         } else {
+           const dependencyVersionRanges = getDependencyVersionRanges(
+diff --git a/packages/assemble-release-plan/src/flatten-releases.ts b/packages/assemble-release-plan/src/flatten-releases.ts
+index b24af22..0c481cc 100644
+--- a/packages/assemble-release-plan/src/flatten-releases.ts
++++ b/packages/assemble-release-plan/src/flatten-releases.ts
+@@ -1,7 +1,7 @@
+ // This function takes in changesets and returns one release per
+ // package listed in the changesets
+ 
+-import { shouldSkipPackage } from "@changesets/should-skip-package";
++import { shouldSkipPackageFor } from "@changesets/should-skip-package";
+ import { Config, NewChangeset } from "@changesets/types";
+ import { Package } from "@manypkg/get-packages";
+ import { InternalRelease } from "./types";
+@@ -19,10 +19,7 @@ export default function flattenReleases(
+       // If their dependencies need updates, they will be added to releases by `determineDependents()` with release type `none`
+       .filter(
+         ({ name }) =>
+-          !shouldSkipPackage(packagesByName.get(name)!, {
+-            ignore: config.ignore,
+-            allowPrivatePackages: config.privatePackages.version,
+-          })
++          !shouldSkipPackageFor(packagesByName.get(name)!, config, "version")
+       )
+       .forEach(({ name, type }) => {
+         let release = releases.get(name);
+diff --git a/packages/assemble-release-plan/src/index.ts b/packages/assemble-release-plan/src/index.ts
+index c8038f0..3aa47ce 100644
+--- a/packages/assemble-release-plan/src/index.ts
++++ b/packages/assemble-release-plan/src/index.ts
+@@ -1,6 +1,6 @@
+ import { InternalError } from "@changesets/errors";
+ import { getDependentsGraph } from "@changesets/get-dependents-graph";
+-import { shouldSkipPackage } from "@changesets/should-skip-package";
++import { shouldSkipPackageFor } from "@changesets/should-skip-package";
+ import {
+   Config,
+   NewChangeset,
+@@ -226,10 +226,7 @@ function assembleReleasePlan(
+           });
+         } else if (
+           existingRelease.type === "none" &&
+-          !shouldSkipPackage(pkg, {
+-            ignore: refinedConfig.ignore,
+-            allowPrivatePackages: refinedConfig.privatePackages.version,
+-          })
++          !shouldSkipPackageFor(pkg, refinedConfig, "version")
+         ) {
+           existingRelease.type = "patch";
+         }
+@@ -284,12 +281,7 @@ function getRelevantChangesets(
+         );
+       }
+ 
+-      if (
+-        shouldSkipPackage(packageByName, {
+-          ignore: config.ignore,
+-          allowPrivatePackages: config.privatePackages.version,
+-        })
+-      ) {
++      if (shouldSkipPackageFor(packageByName, config, "version")) {
+         skippedPackages.push(release.name);
+       } else {
+         notSkippedPackages.push(release.name);
+@@ -358,12 +350,7 @@ function getPreInfo(
+   // preVersion is the map between package name and its next pre version number.
+   let preVersions = new Map<string, number>();
+   for (const [, pkg] of packagesByName) {
+-    if (
+-      shouldSkipPackage(pkg, {
+-        ignore: config.ignore,
+-        allowPrivatePackages: config.privatePackages.version,
+-      })
+-    ) {
++    if (shouldSkipPackageFor(pkg, config, "version")) {
+       continue;
+     }
+     preVersions.set(
+diff --git a/packages/assemble-release-plan/src/match-fixed-constraint.ts b/packages/assemble-release-plan/src/match-fixed-constraint.ts
+index 963d609..b1f8c19 100644
+--- a/packages/assemble-release-plan/src/match-fixed-constraint.ts
++++ b/packages/assemble-release-plan/src/match-fixed-constraint.ts
+@@ -1,4 +1,4 @@
+-import { shouldSkipPackage } from "@changesets/should-skip-package";
++import { shouldSkipPackageFor } from "@changesets/should-skip-package";
+ import { Config } from "@changesets/types";
+ import { Package } from "@manypkg/get-packages";
+ import { InternalRelease } from "./types";
+@@ -28,10 +28,7 @@ export default function matchFixedConstraint(
+     // Finally, we update the packages so all of them are on the highest version
+     for (let pkgName of fixedPackages) {
+       if (
+-        shouldSkipPackage(packagesByName.get(pkgName)!, {
+-          ignore: config.ignore,
+-          allowPrivatePackages: config.privatePackages.version,
+-        })
++        shouldSkipPackageFor(packagesByName.get(pkgName)!, config, "version")
+       ) {
+         continue;
+       }
+diff --git a/packages/cli/src/commands/add/index.ts b/packages/cli/src/commands/add/index.ts
+index 5f0cb88..c996231 100644
+--- a/packages/cli/src/commands/add/index.ts
++++ b/packages/cli/src/commands/add/index.ts
+@@ -4,7 +4,7 @@ import path from "path";
+ 
+ import * as git from "@changesets/git";
+ import { error, info, log, warn } from "@changesets/logger";
+-import { shouldSkipPackage } from "@changesets/should-skip-package";
++import { shouldSkipPackageFor } from "@changesets/should-skip-package";
+ import { Config } from "@changesets/types";
+ import writeChangeset from "@changesets/write";
+ import { ExitError } from "@changesets/errors";
+@@ -30,11 +30,7 @@ export default async function add(
+   }
+ 
+   const versionablePackages = packages.packages.filter(
+-    (pkg) =>
+-      !shouldSkipPackage(pkg, {
+-        ignore: config.ignore,
+-        allowPrivatePackages: config.privatePackages.version,
+-      })
++    (pkg) => !shouldSkipPackageFor(pkg, config, "version")
+   );
+ 
+   if (versionablePackages.length === 0) {
+diff --git a/packages/cli/src/commands/tag/index.ts b/packages/cli/src/commands/tag/index.ts
+index dbc4fec..fca8380 100644
+--- a/packages/cli/src/commands/tag/index.ts
++++ b/packages/cli/src/commands/tag/index.ts
+@@ -1,6 +1,6 @@
+ import * as git from "@changesets/git";
+ import { log } from "@changesets/logger";
+-import { shouldSkipPackage } from "@changesets/should-skip-package";
++import { shouldSkipPackageFor } from "@changesets/should-skip-package";
+ import { Config } from "@changesets/types";
+ import { getPackages } from "@manypkg/get-packages";
+ import { getUntaggedPackages } from "../../utils/getUntaggedPackages";
+@@ -11,11 +11,7 @@ export default async function tag(cwd: string, config: Config) {
+   const allExistingTags = await git.getAllTags(cwd);
+ 
+   const taggablePackages = packages.filter(
+-    (pkg) =>
+-      !shouldSkipPackage(pkg, {
+-        ignore: config.ignore,
+-        allowPrivatePackages: config.privatePackages.tag,
+-      })
++    (pkg) => !shouldSkipPackageFor(pkg, config, "tag")
+   );
+ 
+   for (const { name, newVersion } of await getUntaggedPackages(
+diff --git a/packages/cli/src/run.ts b/packages/cli/src/run.ts
+index 3034cd3..d703c52 100644
+--- a/packages/cli/src/run.ts
++++ b/packages/cli/src/run.ts
+@@ -2,7 +2,7 @@ import { read } from "@changesets/config";
+ import { ExitError } from "@changesets/errors";
+ import { getDependentsGraph } from "@changesets/get-dependents-graph";
+ import { error } from "@changesets/logger";
+-import { shouldSkipPackage } from "@changesets/should-skip-package";
++import { shouldSkipPackageFor } from "@changesets/should-skip-package";
+ import { Config } from "@changesets/types";
+ import { getPackages } from "@manypkg/get-packages";
+ import fs from "fs-extra";
+@@ -152,24 +152,14 @@ export async function run(
+             config.bumpVersionsWithWorkspaceProtocolOnly,
+         });
+         for (const pkg of packages.packages) {
+-          if (
+-            !shouldSkipPackage(pkg, {
+-              ignore: config.ignore,
+-              allowPrivatePackages: config.privatePackages.version,
+-            })
+-          ) {
++          if (!shouldSkipPackageFor(pkg, config, "version")) {
+             continue;
+           }
+           const skippedPackage = pkg.packageJson.name;
+           const dependents = dependentsGraph.get(skippedPackage) || [];
+           for (const dependent of dependents) {
+             const dependentPkg = packagesByName.get(dependent)!;
+-            if (
+-              !shouldSkipPackage(dependentPkg, {
+-                ignore: config.ignore,
+-                allowPrivatePackages: config.privatePackages.version,
+-              })
+-            ) {
++            if (!shouldSkipPackageFor(dependentPkg, config, "version")) {
+               messages.push(
+                 `The package "${dependent}" depends on the skipped package "${skippedPackage}" (either by \`ignore\` option or by \`privatePackages.version\`), but "${dependent}" is not being skipped. Please pass "${dependent}" to the \`--ignore\` flag.`
+               );
+diff --git a/packages/cli/src/utils/versionablePackages.ts b/packages/cli/src/utils/versionablePackages.ts
+index 7b99379..10ee49c 100644
+--- a/packages/cli/src/utils/versionablePackages.ts
++++ b/packages/cli/src/utils/versionablePackages.ts
+@@ -1,6 +1,6 @@
+ import { Config } from "@changesets/types";
+ import { getChangedPackagesSinceRef } from "@changesets/git";
+-import { shouldSkipPackage } from "@changesets/should-skip-package";
++import { shouldSkipPackageFor } from "@changesets/should-skip-package";
+ 
+ export async function getVersionableChangedPackages(
+   config: Config,
+@@ -18,10 +18,6 @@ export async function getVersionableChangedPackages(
+     cwd,
+   });
+   return changedPackages.filter(
+-    (pkg) =>
+-      !shouldSkipPackage(pkg, {
+-        ignore: config.ignore,
+-        allowPrivatePackages: config.privatePackages.version,
+-      })
++    (pkg) => !shouldSkipPackageFor(pkg, config, "version")
+   );
+ }
+diff --git a/packages/should-skip-package/src/index.ts b/packages/should-skip-package/src/index.ts
+index 16763f9..96edf93 100644
+--- a/packages/should-skip-package/src/index.ts
++++ b/packages/should-skip-package/src/index.ts
+@@ -1,5 +1,5 @@
+ import { Package } from "@manypkg/get-packages";
+-import { PackageGroup } from "@changesets/types";
++import { Config, PackageGroup } from "@changesets/types";
+ 
+ export function shouldSkipPackage(
+   { packageJson }: Package,
+@@ -21,3 +21,14 @@ export function shouldSkipPackage(
+ 
+   return !packageJson.version;
+ }
++
++export function shouldSkipPackageFor(
++  pkg: Package,
++  config: Pick<Config, "ignore" | "privatePackages">,
++  operation: "version" | "tag"
++) {
++  return shouldSkipPackage(pkg, {
++    ignore: config.ignore,
++    allowPrivatePackages: config.privatePackages[operation],
++  });
++}
