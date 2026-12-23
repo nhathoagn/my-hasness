@@ -190,5 +190,11 @@ Chạy `runtime/run-paired-bench.mjs --agents omp,pi,pi-batch --rounds 3 --guard
 | OMP (không Guard/LSP) | **21,06** | 1 | 8 (`7 read, 1 edit`) | 5.909 / 8.371 / 773 | 15.053 |
 | Pi Lab tối ưu (`diagnosticsWaitMs: 350`, Guard + LSP) | 24,87 (+3,81) | 2 | **7** (`1 grep, 6 edit`) | 3.627 / 7.924 / 716 | **12.267 (−18,5%)** |
 
+**4. Kiểm chứng `chunked-compaction.mjs` trên code thật & đối chứng `thinking` (`google/gemini-3.5-flash-lite`, Free tier 250K TPM, 100% mã công khai — tách riêng khỏi `gpt-6.2-sol`):**
+- **Compaction trên 275 file `.ts`/`.tsx` thật (500.304 B, 3 chunk) từ `react-opensource-study`:**
+  - `rpc_compact` ở **`143.245` token** (≥ ngưỡng chunking `120.000`): hoàn tất trong **`7,46 s`**, `errorMessage: null`, summary **1.209 ký tự** giữ đủ **3/3** quyết định kỹ thuật (`bulletproof-react/apps/react-vite/src/lib/api-client.ts` + 401 redirect; `excalidraw/packages/excalidraw/scene/Scene.ts` + `Scene.replaceAllElements` nonce; `BUG-8412` + `state.selectedElementIds`).
+  - Lượt recall kế tiếp giảm từ **`143.245 → 79.480` token (−44,5%)**, trả đúng **3/3** trong **`5,61 s`**.
+- **Giới hạn ghi nhận trung thực:** `thinking: low` trên repo 6 file với `gemini-3.5-flash-lite` pass đủ 6/6 edit (`62,69 s`, `57.871` tok), còn `medium`/`high` đụng giới hạn Free tier nên chưa kịp gọi `edit`. Trước đó trên `gpt-6.2-sol` (1 cặp đơn lẻ), `medium` (`21,10 s`, `starts: 1`) nhanh hơn `low` (`25,27 s`, `starts: 2`). Do đó chưa có bằng chứng định lượng rằng `low` luôn nhanh hơn `medium`.
+
 ## 8. Quyết định chuyển đổi
 **Hybrid.** Ưu tiên OMP khi phải sửa nhiều file theo cùng quy tắc. Pi phù hợp với refactor xuyên package khi có baseline, regression và người kiểm tra trước khi tích hợp. Giữ OMP mặc định cho thay đổi rủi ro cao, quy tắc FE và phát hành. Chưa đo độ biến thiên qua nhiều lượt mỗi repo, phát hành thật hoặc phiên dài ở ngưỡng thật. Không nhập DB OMP cũ hoặc gỡ OMP.
