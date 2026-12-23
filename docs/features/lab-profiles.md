@@ -1,14 +1,14 @@
 # [FEAT] Chế độ làm việc Pi Lab
 
 ## TL;DR
-Mở `~/omp-to-pi-lab/pi-lab` cho coding. Chọn tối đa một chế độ: `--frontend`, `--research` hoặc `--plain`. Nếu cần, đặt `--graph`, `--memory`, `--batch`, `--browser` và/hoặc `--team` trước tên chế độ.
+Mở `~/omp-to-pi-lab/pi-lab` cho coding. Chọn tối đa một chế độ: `--frontend`, `--research` hoặc `--plain`. Nếu cần, đặt các cờ tùy chọn (`--graph`, `--memory`, `--batch`, `--browser`, `--team`, `--context`, `--braid`, `--sleep`, `--sandbox`, `--statusline`) trước tên chế độ.
 
 ## 1. Bối cảnh & Mục tiêu
 Không cần nạp công cụ web và multi-agent vào mọi phiên coding. Cấu hình, thư mục phiên và gói npm thuộc Pi Lab.
 
 ## 2. Phạm vi
 - Mặc định: TypeScript/JavaScript LSP, gồm TSX/JSX. Có điều hướng và diagnostics, không có thao tác rename tự động từ pi-lsp.
-- `--frontend`: LSP, hook fe-kit, rule FE và bộ skill frontend. Xem [vận hành và giới hạn](migration.md).
+- `--frontend`: LSP, hook fe-kit, rule FE, bộ skill frontend và `modern-web-guidance`. Xem [vận hành và giới hạn](migration.md).
 - `--research`: tìm kiếm và đọc URL thay cho LSP. Tìm kiếm tự động gửi truy vấn công khai tới Exa trước. Extension chỉ chuyển cùng truy vấn sang DuckDuckGo khi phân loại lỗi là `quota`, `network`, `transient` hoặc `invalid-response`. Lỗi xác thực và lỗi `unknown` không chuyển nguồn. Chỉ định `provider` trực tiếp sẽ bỏ qua chuyển nguồn. Nếu đã biết URL, dùng `fetch_content` thay vì tìm kiếm. Tắt cookie trình duyệt và bật retrieval-only cho extension, không tắt model chính.
 - `--team`: cờ tùy chọn nạp subagent (`@gotgenes/pi-subagents`), kết hợp được với coding (LSP), `--frontend` và `--research`; bị bỏ qua trong `--plain`. Dùng `lab-scout` khi chỉ cần đọc/khám phá và `lab-reviewer` khi cần review độc lập (phân loại **Blocking** vs **Non-blocking**, dẫn `file:line`). Cả hai đều chỉ có `read, grep, find, ls`, `inherit_context: false` và `locked: true` (khóa override). Không đồng nghĩa cách ly hệ thống file.
 - `--plain`: không nạp các extension và prompt của lab; dùng cùng tài khoản Pi Lab.
@@ -19,6 +19,12 @@ Không cần nạp công cụ web và multi-agent vào mọi phiên coding. Cấ
 - `--memory`: tìm kiếm toàn văn qua Mnemopi. Ví dụ: yêu cầu lưu một quyết định bằng `mnemopi_remember` và tra lại bằng `mnemopi_recall`. Không ghi bí mật. DB tách theo đường dẫn vật lý. `/forget` chỉ xóa ghi chú ghim, không xóa dữ liệu Mnemopi. Không nạp lịch sử OMP.
 - `--batch`: tùy chọn bật công cụ `multi_edit` (sửa nhiều file `.ts`/`.tsx` UTF-8 LF trong một lượt qua `ctx.executeTool('edit')`, gom thông báo sạch từ LSP, hoàn tác khi lỗi giữa batch, khóa `.git/pi-batch.lock`). Kết hợp được với `--frontend`; không bỏ qua Evidence Guard, dev-kit hay fe-kit. Bị bỏ qua trong `--plain`, `--research`, `--team`.
 - `--browser`: tùy chọn dùng CLI `agent-browser` (cần có trên `PATH`, chạy qua `bash`), tự nạp thư mục skill đi kèm (`agent-browser skills path`) và mẫu prompt `/browser` (`runtime/browser.md`). Kết hợp được với coding/`--frontend`; bị bỏ qua trong `--plain`. Không dùng cookie cá nhân và không vượt CAPTCHA/anti-bot.
+- `--context`: bật `context-mode` (giảm context window bằng sandboxed execution, FTS5 search và session continuity).
+- `--braid`: bật `pi-braid` (theo dõi plan, memory và completion check cho phiên dài). Không dùng chung với `--sandbox` (cả hai đều thay thế `read/edit/write/bash`); khi bật, `omp-tui.ts` chỉ giữ nhãn thinking và spinner.
+- `--sleep`: bật `pi-sleep-agent` (chu trình sleep/dream tổng hợp ký ức có bước review).
+- `--sandbox`: bật `pi-deltabox` (phiên sandbox có diff/commit/abort). Không dùng chung với `--braid`; khi bật, `omp-tui.ts` chỉ giữ nhãn thinking và spinner.
+- `--statusline`: thay footer `prompt-editor.ts` bằng `@reedchan/statusline` (hai dòng chi tiết, vẫn giữ `omp-tui.ts` khi `PI_LAB_UI=1`).
+- *(Lưu ý: `pi-tool-summaries` không tồn tại trên npm (404); hiển thị tool gọn đã có sẵn trong `runtime/omp-tui.ts`.)*
 
 ## 3. User Story & Flow
 Chạy `PI_LAB_PROJECT="$PWD" ~/omp-to-pi-lab/pi-lab` từ dự án tin cậy. Nếu bỏ biến, launcher mở `~/omp-to-pi-lab/workspace`. Chọn `/refactor` rồi mô tả mục tiêu. Đổi chế độ bằng cách mở lại launcher.

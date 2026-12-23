@@ -8,6 +8,7 @@ export PI_CODING_AGENT_SESSION_DIR="$lab/agent/sessions"
 modules="$lab/runtime/node_modules"
 export PI_LAB_PLUGINS="$HOME/Documents"
 export PI_LAB_PROFILE=code PI_LAB_GRAPH=0 PI_LAB_MEMORY=0 PI_LAB_BATCH=0 PI_LAB_BROWSER=0 PI_LAB_TEAM=0
+export PI_LAB_CONTEXT=0 PI_LAB_BRAID=0 PI_LAB_SLEEP=0 PI_LAB_SANDBOX=0 PI_LAB_STATUSLINE=0
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --graph) export PI_LAB_GRAPH=1 ;;
@@ -15,6 +16,11 @@ while [ "$#" -gt 0 ]; do
     --batch) export PI_LAB_BATCH=1 ;;
     --browser) export PI_LAB_BROWSER=1 ;;
     --team) export PI_LAB_TEAM=1 ;;
+    --context) export PI_LAB_CONTEXT=1 ;;
+    --braid) export PI_LAB_BRAID=1 ;;
+    --sleep) export PI_LAB_SLEEP=1 ;;
+    --sandbox) export PI_LAB_SANDBOX=1 ;;
+    --statusline) export PI_LAB_STATUSLINE=1 ;;
     *) break ;;
   esac
   shift
@@ -34,7 +40,8 @@ case "${1:-}" in
       export PI_LAB_PROFILE=frontend
       set -- -e "$PI_LAB_PLUGINS/plugin-architecture/extensions/fe-gate.ts" \
         --skill "$PI_LAB_PLUGINS/plugin-architecture/skills" \
-        --skill "$PI_LAB_PLUGINS/dev-kit/skills" "$@"
+        --skill "$PI_LAB_PLUGINS/dev-kit/skills" \
+        --skill "$modules/modern-web-guidance/skills" "$@"
     fi
     if [ "$PI_LAB_BATCH" = 1 ]; then
       set -- -e "$lab/runtime/batch-edit.mjs" "$@"
@@ -55,8 +62,31 @@ if [ "$PI_LAB_BROWSER" = 1 ]; then
     fi
   fi
 fi
+if [ "$PI_LAB_BRAID" = 1 ] && [ "$PI_LAB_SANDBOX" = 1 ]; then
+  printf 'Cannot combine --braid and --sandbox (both override read/edit/write/bash).\n' >&2
+  exit 2
+fi
+if [ "$PI_LAB_CONTEXT" = 1 ]; then
+  set -- -e "$modules/context-mode/pi/index.js" --skill "$modules/context-mode/pi/skills" "$@"
+fi
+if [ "$PI_LAB_BRAID" = 1 ]; then
+  set -- -e "$modules/pi-braid/src/index.ts" --skill "$modules/pi-braid/skills" "$@"
+fi
+if [ "$PI_LAB_SLEEP" = 1 ]; then
+  set -- -e "$modules/pi-sleep-agent/extension/index.ts" --skill "$modules/pi-sleep-agent/skills" "$@"
+fi
+if [ "$PI_LAB_SANDBOX" = 1 ]; then
+  set -- -e "$modules/pi-deltabox/dist/extension.js" "$@"
+fi
+if [ "$PI_LAB_STATUSLINE" = 1 ]; then
+  set -- -e "$modules/@reedchan/statusline/extensions/statusline/index.ts" "$@"
+fi
 if [ "${PI_LAB_UI:-1}" = 1 ]; then
-  set -- -e "$lab/runtime/prompt-editor.ts" -e "$lab/runtime/omp-tui.ts" "$@"
+  if [ "$PI_LAB_STATUSLINE" = 1 ]; then
+    set -- -e "$lab/runtime/omp-tui.ts" "$@"
+  else
+    set -- -e "$lab/runtime/prompt-editor.ts" -e "$lab/runtime/omp-tui.ts" "$@"
+  fi
 fi
 exec "$modules/.bin/pi" --no-context-files --no-skills \
   -e "$lab/runtime/project-memory.ts" \

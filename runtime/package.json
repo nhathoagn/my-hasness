@@ -2,7 +2,13 @@
   "dependencies": {
     "@earendil-works/pi-coding-agent": "1.11.0",
     "@gotgenes/pi-subagents": "27.0.0",
+    "@reedchan/statusline": "1.11.3",
+    "context-mode": "2.2.24",
+    "modern-web-guidance": "1.0.5",
+    "pi-braid": "0.55.2",
+    "pi-deltabox": "0.1.7",
     "pi-lsp": "0.1.9",
+    "pi-sleep-agent": "0.8.31",
     "pi-web-access": "0.49.0",
     "typescript": "5.9.3",
     "typescript-language-server": "6.1.0"
