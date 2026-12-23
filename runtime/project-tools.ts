@@ -51,21 +51,4 @@ export function registerProjectTools(pi: ExtensionAPI, project: string) {
       },
     })
   }
-
-  if (process.env.PI_LAB_BROWSER === '1') {
-    pi.registerMcpServer('lab_browser', {
-      command: 'npx',
-      args: ['-y', '@playwright/mcp@latest', '--isolated', '--headless'],
-      description: 'Isolated headless browser automation. Never access private accounts or cookies.',
-      exposure: 'hidden',
-      toolExposure: {
-        browser_navigate: 'direct',
-        browser_snapshot: 'direct',
-        browser_click: 'deferred',
-        browser_type: 'deferred',
-        browser_take_screenshot: 'deferred',
-        browser_close: 'deferred',
-      },
-    })
-  }
 }

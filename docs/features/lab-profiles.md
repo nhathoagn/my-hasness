@@ -18,7 +18,7 @@ Không cần nạp công cụ web và multi-agent vào mọi phiên coding. Cấ
 - `--graph`: tra cứu index Codebase Memory hiện có ở chế độ phân tích. Không tự index dự án, không cấp công cụ xóa hay ghi graph. Chỉ dùng trên repo tin cậy: server có thể đọc các index khác trên máy. Không bật nếu không được phép đưa kết quả truy vấn vào hội thoại model.
 - `--memory`: tìm kiếm toàn văn qua Mnemopi. Ví dụ: yêu cầu lưu một quyết định bằng `mnemopi_remember` và tra lại bằng `mnemopi_recall`. Không ghi bí mật. DB tách theo đường dẫn vật lý. `/forget` chỉ xóa ghi chú ghim, không xóa dữ liệu Mnemopi. Không nạp lịch sử OMP.
 - `--batch`: tùy chọn bật công cụ `multi_edit` (sửa nhiều file `.ts`/`.tsx` UTF-8 LF trong một lượt qua `ctx.executeTool('edit')`, gom thông báo sạch từ LSP, hoàn tác khi lỗi giữa batch, khóa `.git/pi-batch.lock`). Kết hợp được với `--frontend`; không bỏ qua Evidence Guard, dev-kit hay fe-kit. Bị bỏ qua trong `--plain`, `--research`, `--team`.
-- `--browser`: tùy chọn bật Playwright MCP chạy cô lập & headless (`--isolated --headless`), không dùng cookie trình duyệt cá nhân. Bị bỏ qua trong `--plain`.
+- `--browser`: tùy chọn dùng CLI `agent-browser` (cần có trên `PATH`, chạy qua `bash`), tự nạp thư mục skill đi kèm (`agent-browser skills path`) và mẫu prompt `/browser` (`runtime/browser.md`). Kết hợp được với coding/`--frontend`; bị bỏ qua trong `--plain`. Không dùng cookie cá nhân và không vượt CAPTCHA/anti-bot.
 
 ## 3. User Story & Flow
 Chạy `PI_LAB_PROJECT="$PWD" ~/omp-to-pi-lab/pi-lab` từ dự án tin cậy. Nếu bỏ biến, launcher mở `~/omp-to-pi-lab/workspace`. Chọn `/refactor` rồi mô tả mục tiêu. Đổi chế độ bằng cách mở lại launcher.

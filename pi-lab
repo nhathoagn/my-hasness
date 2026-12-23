@@ -46,6 +46,15 @@ case "${1:-}" in
     set -- -e "$modules/pi-lsp/extensions/pi-lsp/index.ts" "$@"
     ;;
 esac
+if [ "$PI_LAB_BROWSER" = 1 ]; then
+  set -- --prompt-template "$lab/runtime/browser.md" "$@"
+  if command -v agent-browser >/dev/null 2>&1; then
+    browser_skills="$(agent-browser skills path 2>/dev/null | head -n 1 || true)"
+    if [ -n "$browser_skills" ] && [ -d "$browser_skills" ]; then
+      set -- --skill "$browser_skills" "$@"
+    fi
+  fi
+fi
 if [ "${PI_LAB_UI:-1}" = 1 ]; then
   set -- -e "$lab/runtime/prompt-editor.ts" "$@"
 fi
