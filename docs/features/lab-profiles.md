@@ -1,7 +1,7 @@
 # [FEAT] Chế độ làm việc Pi Lab
 
 ## TL;DR
-Mở `~/omp-to-pi-lab/pi-lab` cho coding. Chọn tối đa một chế độ: `--frontend`, `--research`, `--team` hoặc `--plain`. Nếu cần, đặt `--graph`, `--memory` và/hoặc `--batch` trước tên chế độ.
+Mở `~/omp-to-pi-lab/pi-lab` cho coding. Chọn tối đa một chế độ: `--frontend`, `--research`, `--team` hoặc `--plain`. Nếu cần, đặt `--graph`, `--memory`, `--batch` và/hoặc `--browser` trước tên chế độ.
 
 ## 1. Bối cảnh & Mục tiêu
 Không cần nạp công cụ web và multi-agent vào mọi phiên coding. Cấu hình, thư mục phiên và gói npm thuộc Pi Lab.
@@ -18,6 +18,7 @@ Không cần nạp công cụ web và multi-agent vào mọi phiên coding. Cấ
 - `--graph`: tra cứu index Codebase Memory hiện có ở chế độ phân tích. Không tự index dự án, không cấp công cụ xóa hay ghi graph. Chỉ dùng trên repo tin cậy: server có thể đọc các index khác trên máy. Không bật nếu không được phép đưa kết quả truy vấn vào hội thoại model.
 - `--memory`: tìm kiếm toàn văn qua Mnemopi. Ví dụ: yêu cầu lưu một quyết định bằng `mnemopi_remember` và tra lại bằng `mnemopi_recall`. Không ghi bí mật. DB tách theo đường dẫn vật lý. `/forget` chỉ xóa ghi chú ghim, không xóa dữ liệu Mnemopi. Không nạp lịch sử OMP.
 - `--batch`: tùy chọn bật công cụ `multi_edit` (sửa nhiều file `.ts`/`.tsx` UTF-8 LF trong một lượt qua `ctx.executeTool('edit')`, gom thông báo sạch từ LSP, hoàn tác khi lỗi giữa batch, khóa `.git/pi-batch.lock`). Kết hợp được với `--frontend`; không bỏ qua Evidence Guard, dev-kit hay fe-kit. Bị bỏ qua trong `--plain`, `--research`, `--team`.
+- `--browser`: tùy chọn bật Playwright MCP chạy cô lập & headless (`--isolated --headless`), không dùng cookie trình duyệt cá nhân. Bị bỏ qua trong `--plain`.
 
 ## 3. User Story & Flow
 Chạy `PI_LAB_PROJECT="$PWD" ~/omp-to-pi-lab/pi-lab` từ dự án tin cậy. Nếu bỏ biến, launcher mở `~/omp-to-pi-lab/workspace`. Chọn `/refactor` rồi mô tả mục tiêu. Đổi chế độ bằng cách mở lại launcher.
@@ -28,7 +29,7 @@ Chạy `PI_LAB_PROJECT="$PWD" ~/omp-to-pi-lab/pi-lab` từ dự án tin cậy. N
 ## 5. Cách Triển Khai
 `pi-lab` chọn gói trong `runtime/node_modules` và mẫu Markdown trong `runtime/workflows` hoặc `runtime/research.md`. `agent/lsp.json` dùng một tsserver thay vì server cú pháp tách riêng. `runtime/tsconfig.json` kiểm tra các file TypeScript nội bộ. `agent/web-search.json`, `agent/subagents.json` và `agent/agents/lab-scout.md` quy định cách truy xuất web và phân công.
 
-`runtime/project-memory.ts` chuyển khóa thư mục cho `runtime/project-tools.ts` đăng ký MCP. `memory-engine/package-lock.json` ghim Bun macOS ARM64 và Mnemopi. Dữ liệu ở `agent/mnemopi/<khóa>/`; tắt embedding và trích xuất bằng LLM. Không dùng file trong `~/.omp` để nạp ba plugin.
+`runtime/project-memory.ts` chuyển khóa thư mục cho `runtime/project-tools.ts` đăng ký MCP. `memory-engine/package-lock.json` ghim Bun macOS ARM64 và Mnemopi; `project-tools.ts` ưu tiên Bun đóng gói theo nền tảng (`@oven/bun-<platform>-<arch>`) và tự fallback về `bun` trên `PATH`. Dữ liệu ở `agent/mnemopi/<khóa>/`; tắt embedding và trích xuất bằng LLM. Không dùng file trong `~/.omp` để nạp ba plugin.
 
 ## 6. Trường hợp đặc biệt & Rủi ro
 Chỉ mở dự án tin cậy: cấu hình agent cục bộ có thể ghi đè cấu hình lab. Không gửi dữ liệu nội bộ qua tìm kiếm. Agent con dùng quota và các agent khác không có cùng giới hạn với lab-scout. Launcher tắt tự động tìm AGENTS.md và skills; `--frontend` nạp các skill chỉ định. Các file trong cùng profile không tạo sandbox bảo mật.

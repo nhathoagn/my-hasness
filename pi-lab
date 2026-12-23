@@ -7,12 +7,13 @@ export PI_CODING_AGENT_DIR="$lab/agent"
 export PI_CODING_AGENT_SESSION_DIR="$lab/agent/sessions"
 modules="$lab/runtime/node_modules"
 export PI_LAB_PLUGINS="$HOME/Documents"
-export PI_LAB_PROFILE=code PI_LAB_GRAPH=0 PI_LAB_MEMORY=0 PI_LAB_BATCH=0
+export PI_LAB_PROFILE=code PI_LAB_GRAPH=0 PI_LAB_MEMORY=0 PI_LAB_BATCH=0 PI_LAB_BROWSER=0
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --graph) export PI_LAB_GRAPH=1 ;;
     --memory) export PI_LAB_MEMORY=1 ;;
     --batch) export PI_LAB_BATCH=1 ;;
+    --browser) export PI_LAB_BROWSER=1 ;;
     *) break ;;
   esac
   shift
