@@ -5,6 +5,7 @@ lab="$HOME/omp-to-pi-lab"
 cd "${PI_LAB_PROJECT:-$lab/workspace}"
 export PI_CODING_AGENT_DIR="$lab/agent"
 export PI_CODING_AGENT_SESSION_DIR="$lab/agent/sessions"
+export DISABLE_TELEMETRY=1
 modules="$lab/runtime/node_modules"
 export PI_LAB_PLUGINS="$HOME/Documents"
 export PI_LAB_PROFILE=code PI_LAB_GRAPH=0 PI_LAB_MEMORY=0 PI_LAB_BATCH=0 PI_LAB_BROWSER=0 PI_LAB_TEAM=0
