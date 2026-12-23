@@ -2,22 +2,25 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 
-const plugins = process.env.PI_LAB_PLUGINS
+const plugins = process.env.PI_LAB_PLUGINS || ''
+const evidenceDir = process.env.PI_LAB_EVIDENCE_GUARD || join(plugins, 'evidence-guard')
+const devKitDir = process.env.PI_LAB_DEV_KIT || join(plugins, 'dev-kit')
+const pluginArchDir = process.env.PI_LAB_PLUGIN_ARCH || join(plugins, 'plugin-architecture')
 const load = createRequire(import.meta.url)
-const evidence = load(join(plugins, 'evidence-guard/extensions/evidence-guard.mjs'))
-const { resolveRuleText, stripFrontmatter } = load(join(plugins, 'evidence-guard/scripts/guard.mjs'))
+const evidence = load(join(evidenceDir, 'extensions/evidence-guard.mjs'))
+const { resolveRuleText, stripFrontmatter } = load(join(evidenceDir, 'scripts/guard.mjs'))
 
 function loadRules() {
-  const paths = ['evidence-guard/rules/evidence-guard.md']
+  const paths = [join(evidenceDir, 'rules/evidence-guard.md')]
   if (process.env.PI_LAB_PROFILE === 'frontend') {
-    paths.push('dev-kit/rules/AGENTS.md')
-    for (const name of readdirSync(join(plugins, 'plugin-architecture/rules')).sort()) {
-      if (name.endsWith('.md')) paths.push(`plugin-architecture/rules/${name}`)
+    paths.push(join(devKitDir, 'rules/AGENTS.md'))
+    for (const name of readdirSync(join(pluginArchDir, 'rules')).sort()) {
+      if (name.endsWith('.md')) paths.push(join(pluginArchDir, 'rules', name))
     }
   }
   return paths.map(path => {
-    const rule = stripFrontmatter(readFileSync(join(plugins, path), 'utf8'))
-    return resolveRuleText(rule).replaceAll('skill://fe-kit', join(plugins, 'plugin-architecture/skills/fe-kit/SKILL.md'))
+    const rule = stripFrontmatter(readFileSync(path, 'utf8'))
+    return resolveRuleText(rule).replaceAll('skill://fe-kit', join(pluginArchDir, 'skills/fe-kit/SKILL.md'))
   }).join('\n\n')
 }
 

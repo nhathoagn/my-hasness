@@ -41,29 +41,30 @@ else
   printf 'Note: bun not found; skipping memory-engine (install bun to enable Mnemopi memory).\n'
 fi
 
+mkdir -p "$LAB_DIR/plugins"
+for name in dev-kit evidence-guard plugin-architecture agy-rtk-handoff; do
+  if [ -d "$PLUGINS_DIR/$name" ]; then
+    printf 'Using existing plugin: %s/%s\n' "$PLUGINS_DIR" "$name"
+  elif [ "$name" = "agy-rtk-handoff" ] && [ -d "$HOME/$name" ]; then
+    printf 'Using existing plugin: %s/%s\n' "$HOME" "$name"
+  elif [ -d "$LAB_DIR/plugins/$name/.git" ]; then
+    if [ -z "$(git -C "$LAB_DIR/plugins/$name" status --porcelain)" ]; then
+      printf 'Updating %s...\n' "$name"
+      git -C "$LAB_DIR/plugins/$name" pull --ff-only
+    else
+      printf 'Skipping update for %s (local changes)\n' "$name"
+    fi
+  else
+    printf 'Cloning https://github.com/nhathoagn/%s.git...\n' "$name"
+    git clone --depth 1 "https://github.com/nhathoagn/$name.git" "$LAB_DIR/plugins/$name"
+  fi
+done
+
 chmod +x "$LAB_DIR/pi-lab" "$LAB_DIR/bin/pilab" "$LAB_DIR/runtime/healthcheck.sh" "$LAB_DIR/install.sh"
 mkdir -p "$BIN_DIR"
 ln -sf "$LAB_DIR/bin/pilab" "$BIN_DIR/pilab"
 
-missing_plugins=0
-for plugin in \
-  "$PLUGINS_DIR/dev-kit/extensions/dev-kit-guards.mjs" \
-  "$PLUGINS_DIR/evidence-guard/extensions/evidence-guard.mjs" \
-  "$PLUGINS_DIR/plugin-architecture/extensions/fe-gate.ts"
-do
-  if [ ! -f "$plugin" ]; then
-    printf 'Optional plugin not found: %s\n' "$plugin"
-    missing_plugins=1
-  fi
-done
-
-if [ "$missing_plugins" -eq 0 ]; then
-  "$LAB_DIR/runtime/healthcheck.sh"
-else
-  sh -n "$LAB_DIR/pi-lab"
-  "$LAB_DIR/runtime/node_modules/.bin/tsc" -p "$LAB_DIR/runtime"
-  printf 'Core check passed (some optional plugins in %s are not installed yet).\n' "$PLUGINS_DIR"
-fi
+"$LAB_DIR/runtime/healthcheck.sh"
 
 case ":$PATH:" in
   *":$BIN_DIR:"*) ;;

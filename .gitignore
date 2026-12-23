@@ -1,5 +1,6 @@
 # Dependencies
 node_modules/
+plugins/
 
 # Secrets & local agent state (NEVER commit)
 agent/auth.json

@@ -15,7 +15,7 @@ git clone https://github.com/nhathoagn/my-hasness.git ~/omp-to-pi-lab
 ~/omp-to-pi-lab/install.sh
 ```
 
-Yêu cầu: `git`, `node`, `npm`. Script tự cài `runtime/`, cài `memory-engine/` (dùng Bun đóng gói trên macOS Apple Silicon hoặc `bun` trên `PATH`), kiểm tra kiểu/cú pháp và tạo lệnh `pilab` tại `~/.local/bin/pilab`.
+Yêu cầu: `git`, `node`, `npm`. Script tự cài `runtime/`, cài `memory-engine/` (dùng Bun đóng gói trên macOS Apple Silicon hoặc `bun` trên `PATH`), tự clone 4 repo plugin nếu máy chưa có (`dev-kit`, `evidence-guard`, `plugin-architecture`, `agy-rtk-handoff` vào `~/omp-to-pi-lab/plugins/` — tự bỏ qua nếu đã có ở `~/Documents/` hoặc `~/agy-rtk-handoff`), kiểm tra sức khỏe và tạo lệnh `pilab` tại `~/.local/bin/pilab`.
 
 ## Sử dụng
 

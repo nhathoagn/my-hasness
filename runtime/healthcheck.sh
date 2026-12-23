@@ -27,13 +27,13 @@ done
 
 "$lab/runtime/node_modules/.bin/tsc" -p "$lab/runtime"
 
-for plugin in \
-  "$plugins/dev-kit/extensions/dev-kit-guards.mjs" \
-  "$plugins/evidence-guard/extensions/evidence-guard.mjs" \
-  "$plugins/plugin-architecture/extensions/fe-gate.ts"
+for rel in \
+  "dev-kit/extensions/dev-kit-guards.mjs" \
+  "evidence-guard/extensions/evidence-guard.mjs" \
+  "plugin-architecture/extensions/fe-gate.ts"
 do
-  if [ ! -f "$plugin" ]; then
-    printf 'MISSING plugin: %s\n' "$plugin" >&2
+  if [ ! -f "$plugins/$rel" ] && [ ! -f "$lab/plugins/$rel" ]; then
+    printf 'MISSING plugin: %s (checked %s and %s)\n' "$rel" "$plugins" "$lab/plugins" >&2
     exit 1
   fi
 done
