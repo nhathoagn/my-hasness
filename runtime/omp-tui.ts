@@ -54,6 +54,25 @@ export default function ompTui(pi: ExtensionAPI) {
   pi.on('session_start', (_event, ctx) => {
     if (!ctx.hasUI) return
     ctx.ui.setHiddenThinkingLabel('Thinking... (ctrl+t)')
+    ctx.ui.setWorkingIndicator({
+      frames: ['-', '\\', '|', '/'].map(frame => ctx.ui.theme.fg('success', frame)),
+      intervalMs: 110,
+    })
+    ctx.ui.setWorkingMessage(ctx.ui.theme.fg('muted', 'Working...'))
+  })
+
+  pi.on('agent_start', (_event, ctx) => {
+    if (ctx.hasUI) ctx.ui.setWorkingMessage(ctx.ui.theme.fg('muted', 'Working...'))
+  })
+
+  pi.on('tool_call', (event, ctx) => {
+    if (ctx.hasUI && event.toolName) {
+      ctx.ui.setWorkingMessage(ctx.ui.theme.fg('muted', `Running ${event.toolName}...`))
+    }
+  })
+
+  pi.on('tool_result', (_event, ctx) => {
+    if (ctx.hasUI) ctx.ui.setWorkingMessage(ctx.ui.theme.fg('muted', 'Working...'))
   })
 
   if (!process.stdout.isTTY) return
