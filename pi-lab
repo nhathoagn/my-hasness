@@ -8,27 +8,11 @@ export PI_CODING_AGENT_SESSION_DIR="$lab/agent/sessions"
 export PI_AGENT_DIR="$PI_CODING_AGENT_DIR"
 export DISABLE_TELEMETRY=1
 modules="$lab/runtime/node_modules"
-explicit_plugins="${PI_LAB_PLUGINS+set}"
-export PI_LAB_PLUGINS="${PI_LAB_PLUGINS:-$HOME/Documents}"
 export PI_LAB_PROFILE=code PI_LAB_GRAPH=0 PI_LAB_MEMORY=0
-
-resolve_plugin() {
-  if [ -d "$PI_LAB_PLUGINS/$1" ]; then
-    printf '%s\n' "$PI_LAB_PLUGINS/$1"
-  elif [ -d "$lab/plugins/$1" ]; then
-    printf '%s\n' "$lab/plugins/$1"
-  elif [ -z "$explicit_plugins" ] && [ -d "$HOME/$1" ]; then
-    printf '%s\n' "$HOME/$1"
-  fi
-}
-
-export PI_LAB_DEV_KIT="$(resolve_plugin dev-kit)"
-export PI_LAB_EVIDENCE_GUARD="$(resolve_plugin evidence-guard)"
-export PI_LAB_PLUGIN_ARCH="$(resolve_plugin plugin-architecture)"
-export PI_LAB_HANDOFF_REPO="$(resolve_plugin agy-rtk-handoff)"
 
 if [ "${1:-}" = --plain ]; then
   shift
+  export PI_LAB_PLUGINS="${PI_LAB_PLUGINS:-$HOME/Documents}"
   exec "$modules/.bin/pi" --no-context-files --no-skills --no-extensions --no-prompt-templates "$@"
 fi
 
@@ -36,6 +20,11 @@ if [ -z "${PI_LAB_AUTO+x}" ]; then
   if [ -t 1 ]; then PI_LAB_AUTO=1; else PI_LAB_AUTO=0; fi
 fi
 export PI_LAB_AUTO
+
+# Resolve enabled kits, env vars, detected FE profile/skills, extensions, and workflows dynamically.
+pi_kit_env="$(MYKIT_HOME="$lab" node "$lab/manager/adapters/pi.mjs" --print-sh "$PWD" "$PI_LAB_AUTO")"
+eval "$pi_kit_env"
+export PI_LAB_PLUGINS="${PI_LAB_PLUGINS:-$HOME/Documents}"
 
 set -- -e "$lab/runtime/lsp-batched.mjs" "$@"
 
@@ -48,9 +37,6 @@ if [ "$PI_LAB_AUTO" = 1 ]; then
     -e "$modules/pi-sleep-agent/extension/index.ts" --skill "$modules/pi-sleep-agent/skills" \
     -e "$modules/pi-web-access/dist/index.js" --prompt-template "$lab/runtime/research.md" \
     --exclude-tools ctx_doctor,ctx_upgrade,ctx_purge,ctx_stats "$@"
-  if [ -n "$PI_LAB_HANDOFF_REPO" ] && [ -d "$PI_LAB_HANDOFF_REPO/skills" ]; then
-    set -- --skill "$PI_LAB_HANDOFF_REPO/skills" "$@"
-  fi
   if command -v agent-browser >/dev/null 2>&1; then
     set -- --prompt-template "$lab/runtime/browser.md" "$@"
     browser_skills="$(agent-browser skills path 2>/dev/null | head -n 1 || true)"
@@ -58,26 +44,6 @@ if [ "$PI_LAB_AUTO" = 1 ]; then
       set -- --skill "$browser_skills/core" "$@"
     fi
   fi
-  if [ -f "$PWD/package.json" ] && grep -qE '"(react|next|vue|nuxt|svelte|@angular/core|vite)"' "$PWD/package.json"; then
-    export PI_LAB_PROFILE=frontend
-    set -- --skill "$modules/modern-web-guidance/skills" "$@"
-    if [ -n "$PI_LAB_PLUGIN_ARCH" ] && [ -f "$PI_LAB_PLUGIN_ARCH/extensions/fe-gate.ts" ]; then
-      set -- -e "$PI_LAB_PLUGIN_ARCH/extensions/fe-gate.ts" "$@"
-    fi
-    if [ -n "$PI_LAB_PLUGIN_ARCH" ] && [ -d "$PI_LAB_PLUGIN_ARCH/skills" ]; then
-      set -- --skill "$PI_LAB_PLUGIN_ARCH/skills" "$@"
-    fi
-    if [ -n "$PI_LAB_DEV_KIT" ] && [ -d "$PI_LAB_DEV_KIT/skills" ]; then
-      set -- --skill "$PI_LAB_DEV_KIT/skills" "$@"
-    fi
-  fi
-fi
-
-if [ -n "$PI_LAB_EVIDENCE_GUARD" ] && [ -f "$PI_LAB_EVIDENCE_GUARD/extensions/evidence-guard.mjs" ]; then
-  set -- -e "$lab/runtime/evidence-bridge.mjs" "$@"
-fi
-if [ -n "$PI_LAB_DEV_KIT" ] && [ -f "$PI_LAB_DEV_KIT/extensions/dev-kit-guards.mjs" ]; then
-  set -- -e "$PI_LAB_DEV_KIT/extensions/dev-kit-guards.mjs" "$@"
 fi
 
 if [ "${PI_LAB_UI:-1}" = 1 ]; then
@@ -89,5 +55,4 @@ exec "$modules/.bin/pi" --no-context-files --no-skills \
   -e "$lab/runtime/chunked-compaction.mjs" \
   -e "$lab/runtime/phase-router.ts" \
   -e "$lab/runtime/turn-checkpoint.ts" \
-  -e "$modules/@earendil-works/pi-coding-agent/examples/extensions/handoff.ts" \
-  --prompt-template "$lab/runtime/workflows" "$@"
+  -e "$modules/@earendil-works/pi-coding-agent/examples/extensions/handoff.ts" "$@"

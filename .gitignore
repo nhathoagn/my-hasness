@@ -11,6 +11,7 @@ agent/models-store.json
 agent/duckduckgo-cooldown.json
 agent/pi-web-access/
 agent/web-search-cache/
+state.json
 
 # OS & temp files
 .DS_Store

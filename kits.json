@@ -1,0 +1,157 @@
+{
+  "schemaVersion": 1,
+  "namespace": "myh",
+  "kits": [
+    {
+      "name": "core-workflows",
+      "type": "builtin",
+      "kind": "workflows",
+      "enabled": true,
+      "path": "./runtime/workflows",
+      "pi": {
+        "promptTemplates": ["."]
+      },
+      "claude": {
+        "commands": ["."]
+      },
+      "agy": {
+        "workflows": ["."]
+      }
+    },
+    {
+      "name": "dev-kit",
+      "type": "git",
+      "enabled": true,
+      "repo": "https://github.com/nhathoagn/dev-kit.git",
+      "localFallbacks": [
+        "$PI_LAB_PLUGINS/dev-kit",
+        "$HOME/Documents/dev-kit",
+        "$HOME/.gemini/config/plugins/dev-kit"
+      ],
+      "detect": {
+        "packageJsonDeps": ["react", "next", "vue", "nuxt", "svelte", "@angular/core", "vite"]
+      },
+      "pi": {
+        "envVar": "PI_LAB_DEV_KIT",
+        "alwaysExtensions": ["extensions/dev-kit-guards.mjs"],
+        "detectedSkills": ["skills"]
+      },
+      "agy": {
+        "pluginDir": "."
+      },
+      "claude": {
+        "skills": ["skills"]
+      }
+    },
+    {
+      "name": "evidence-guard",
+      "type": "git",
+      "enabled": true,
+      "repo": "https://github.com/nhathoagn/evidence-guard.git",
+      "localFallbacks": [
+        "$PI_LAB_PLUGINS/evidence-guard",
+        "$HOME/Documents/evidence-guard"
+      ],
+      "pi": {
+        "envVar": "PI_LAB_EVIDENCE_GUARD",
+        "requireFile": "extensions/evidence-guard.mjs",
+        "bridgeExtension": "$LAB_DIR/runtime/evidence-bridge.mjs"
+      },
+      "agy": {
+        "pluginDir": ".",
+        "skills": ["skills"]
+      },
+      "claude": {
+        "skills": ["skills"]
+      }
+    },
+    {
+      "name": "plugin-architecture",
+      "type": "git",
+      "enabled": true,
+      "repo": "https://github.com/nhathoagn/plugin-architecture.git",
+      "localFallbacks": [
+        "$PI_LAB_PLUGINS/plugin-architecture",
+        "$HOME/Documents/plugin-architecture"
+      ],
+      "detect": {
+        "packageJsonDeps": ["react", "next", "vue", "nuxt", "svelte", "@angular/core", "vite"]
+      },
+      "pi": {
+        "envVar": "PI_LAB_PLUGIN_ARCH",
+        "detectedExtensions": ["extensions/fe-gate.ts"],
+        "detectedSkills": ["skills"]
+      },
+      "agy": {
+        "pluginDir": ".",
+        "skills": ["skills"]
+      },
+      "claude": {
+        "skills": ["skills"]
+      }
+    },
+    {
+      "name": "agy-rtk-handoff",
+      "type": "git",
+      "enabled": true,
+      "repo": "https://github.com/nhathoagn/agy-rtk-handoff.git",
+      "localFallbacks": [
+        "$PI_LAB_PLUGINS/agy-rtk-handoff",
+        "$HOME/Documents/agy-rtk-handoff",
+        "$HOME/agy-rtk-handoff"
+      ],
+      "pi": {
+        "envVar": "PI_LAB_HANDOFF_REPO",
+        "autoSkills": ["skills"]
+      },
+      "agy": {
+        "skills": ["skills"]
+      },
+      "claude": {
+        "skills": ["skills"]
+      }
+    },
+    {
+      "name": "redmine-mcp",
+      "type": "git",
+      "kind": "mcp",
+      "enabled": true,
+      "repo": "https://github.com/nhathoagn/redmine-mcp.git",
+      "localFallbacks": [
+        "$PI_LAB_PLUGINS/redmine-mcp",
+        "$HOME/Documents/redmine-mcp",
+        "$HOME/redmine-mcp"
+      ],
+      "pi": {
+        "autoSkills": ["skills"]
+      },
+      "agy": {
+        "skills": ["skills"]
+      },
+      "claude": {
+        "skills": ["skills"]
+      }
+    },
+    {
+      "name": "figma-assistant",
+      "type": "git",
+      "kind": "mcp",
+      "enabled": true,
+      "repo": "https://github.com/nhathoagn/Figma-Assistant-Design-DOM-Comments.git",
+      "localFallbacks": [
+        "$PI_LAB_PLUGINS/Figma-Assistant-Design-DOM-Comments",
+        "$HOME/Documents/Figma-Assistant-Design-DOM-Comments",
+        "$HOME/Figma-Assistant-Design-DOM-Comments"
+      ],
+      "pi": {
+        "autoSkills": ["skills"]
+      },
+      "agy": {
+        "skills": ["skills"]
+      },
+      "claude": {
+        "skills": ["skills"]
+      }
+    }
+  ]
+}
