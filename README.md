@@ -52,8 +52,8 @@ Repo local đang có file chưa commit (`dirty`) sẽ tự được bỏ qua khi
 
 ## Sử dụng trên từng nền tảng
 
-- **Claude Code (`claude`):** skill gắn vào `~/.claude/skills/myh-*`, 9 workflow gắn vào `~/.claude/commands/myh-*.md` (`/myh-ship`, `/myh-review`, `/myh-debug`, `/myh-verify-pw`, ...). Không đụng `installed_plugins.json` hay `cache/`.
-- **Antigravity (`agy`):** kit có `plugin.json` được symlink vào `~/.gemini/config/plugins/myh-<name>` (bỏ qua nếu đã có plugin trùng tên không thuộc sở hữu); skill lẻ gắn vào `~/.gemini/config/skills/myh-*`; workflow gom thành index tại `~/.gemini/config/skills/myh-workflows/SKILL.md`.
+- **Claude Code (`claude`):** skill gắn vào `~/.claude/skills/kit-*`, 9 workflow gắn vào `~/.claude/commands/kit-*.md` (`/kit-ship`, `/kit-review`, `/kit-debug`, `/kit-verify-pw`, ...). Không đụng `installed_plugins.json` hay `cache/`.
+- **Antigravity (`agy`):** kit có `plugin.json` được symlink vào `~/.gemini/config/plugins/kit-<name>` (bỏ qua nếu đã có plugin trùng tên không thuộc sở hữu); skill lẻ gắn vào `~/.gemini/config/skills/kit-*`; workflow gom thành index tại `~/.gemini/config/skills/kit-workflows/SKILL.md`.
 - **Pi (`pilab`):** vào thư mục dự án bất kỳ và chạy `pilab` — tự đọc `kits.json` theo ngữ cảnh (tự bật `fe-gate` + `modern-web-guidance` cho dự án React/Next/Vue/Nuxt/Svelte/Angular/Vite), kèm LSP gom theo lượt, auto-verify, Git checkpoint ngầm (`/checkpoint`, `/diff`, `/undo`), subagent (`lab-scout`, `lab-reviewer`), `context-mode`, `pi-sleep-agent`, `pi-web-access`, và UI `omp-titanium`. Chạy `pilab --plain` để mở Pi gốc sạch.
 
 ## Tương thích macOS / Linux & Windows

@@ -46,7 +46,7 @@ function ownedSet(state, kitName) {
 export function syncAgy({ labDir = DEFAULT_LAB_DIR, kitFilter = null, agyDir = getAgyDir() } = {}) {
   const manifest = loadKits(labDir);
   const state = loadState(labDir);
-  const ns = manifest.namespace || 'myh';
+  const ns = manifest.namespace || 'kit';
   const results = { target: 'agy', dir: agyDir, linked: 0, unchanged: 0, removed: 0, warnings: [], conflicts: [] };
 
   const activeKitNames = new Set(manifest.kits.filter((k) => k.enabled).map((k) => k.name));
