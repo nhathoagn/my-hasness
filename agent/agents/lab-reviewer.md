@@ -1,6 +1,7 @@
 ---
 description: Independent read-only diff and architecture reviewer (blocking vs non-blocking)
 tools: read, grep, find, ls
+thinking: high
 inherit_context: false
 max_turns: 8
 locked: true

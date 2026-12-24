@@ -19,8 +19,12 @@ sh -n "$lab/runtime/healthcheck.sh"
 
 for script in \
   "$lab/runtime/evidence-bridge.mjs" \
+  "$lab/runtime/lsp-batched.mjs" \
   "$lab/runtime/chunked-compaction.mjs" \
-  "$lab/runtime/run-paired-bench.mjs"
+  "$lab/runtime/run-paired-bench.mjs" \
+  "$lab/runtime/pw-verify/select-specs.mjs" \
+  "$lab/runtime/pw-verify/cluster-failures.mjs" \
+  "$lab/runtime/pw-verify/before-after-report.mjs"
 do
   node --check "$script"
 done

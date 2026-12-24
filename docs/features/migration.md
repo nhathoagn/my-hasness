@@ -194,7 +194,58 @@ Chạy `runtime/run-paired-bench.mjs --agents omp,pi,pi-batch --rounds 3 --guard
 - **Compaction trên 275 file `.ts`/`.tsx` thật (500.304 B, 3 chunk) từ `react-opensource-study`:**
   - `rpc_compact` ở **`143.245` token** (≥ ngưỡng chunking `120.000`): hoàn tất trong **`7,46 s`**, `errorMessage: null`, summary **1.209 ký tự** giữ đủ **3/3** quyết định kỹ thuật (`bulletproof-react/apps/react-vite/src/lib/api-client.ts` + 401 redirect; `excalidraw/packages/excalidraw/scene/Scene.ts` + `Scene.replaceAllElements` nonce; `BUG-8412` + `state.selectedElementIds`).
   - Lượt recall kế tiếp giảm từ **`143.245 → 79.480` token (−44,5%)**, trả đúng **3/3** trong **`5,61 s`**.
-- **Giới hạn ghi nhận trung thực:** `thinking: low` trên repo 6 file với `gemini-3.5-flash-lite` pass đủ 6/6 edit (`62,69 s`, `57.871` tok), còn `medium`/`high` đụng giới hạn Free tier nên chưa kịp gọi `edit`. Trước đó trên `gpt-6.2-sol` (1 cặp đơn lẻ), `medium` (`21,10 s`, `starts: 1`) nhanh hơn `low` (`25,27 s`, `starts: 2`). Do đó chưa có bằng chứng định lượng rằng `low` luôn nhanh hơn `medium`.
+- **Giới hạn ghi nhận trung thực:** `thinking: low` trên repo 6 file với `gemini-3.5-flash-lite` pass đủ 6/6 edit (`62,69 s`, `57.871` tok), còn `medium`/`high` đụng giới hạn Free tier nên chưa kịp gọi `edit`. Trước đó trên `gpt-6.2-sol` (1 cặp đơn lẻ), `medium` (`21,10 s`, `starts: 1`) nhanh hơn `low` (`25,27 s`, `starts: 2`). Do đó chưa có bằng chứng định lượng rằng `low` luôn nhanh hơn `medium`. Ngoài ra, tiền đề của `thinking: low` là **đã có plan/spec rõ ràng** trước khi coding/refactor (pha thực thi); khi chưa có plan (thiết kế, debug mơ hồ, refactor mở), cần dùng `medium`/`high` để lập plan trước.
+
+**5. Phiên coding thực tế 3 lượt trên `bulletproof-react/apps/react-vite` (`google/gemini-3.5-flash-lite`, Free tier — $0, bản sao `/tmp` kèm `.env` từ `.env.example`):**
+- Baseline ngoài Pi: `yarn check-types` exit `0`, Vitest `use-disclosure.test.ts` exit `0`. Cấu hình `PI_LAB_UI=0`, `PI_LAB_AUTO=0`, `--thinking low`, `--tools read,grep,edit,write,bash`, nghỉ `15 s` giữa các lượt.
+
+| Lượt | Giây | `agentStarts` | Tool calls | Input / CacheRead / Output | Total tok | Lỗi |
+|---|---:|---:|---|---:|---:|---|
+| `turn1_explore` (tìm `formatDate`) | 7,84 | 1 | `read: 1, grep: 1` | 7.022 / 0 / 264 | 7.286 | — |
+| `turn2_implement` (sửa `format.ts` + tạo `format.test.ts`) | 81,90 | 1 | `read: 1, edit: 1, write: 1, bash: 3` | 23.428 / 2.125 / 741 | 26.294 | — |
+| `turn3_verify` (chạy Evidence Guard `check-types` + Vitest) | 9,34 | 1 | `bash: 2` | 6.669 / 9.610 / 391 | 16.670 | — |
+| **Tổng** | **99,08** | **3** | **10** | **37.119 / 11.735 / 1.396** | **50.250** | **0** |
+
+- Kiểm tra độc lập ngoài Pi: `yarn check-types` exit `0`; Vitest (`format.test.ts`, `use-disclosure.test.ts`, `authorization.test.tsx`) exit `0` (`3 passed (3)`, `11 passed (11)`, `1,68 s`); `git status --short`: `M src/utils/format.ts`, `?? src/utils/__tests__/`. Ở `turn2_implement`, model tự chạy thêm `guard.mjs verify -- npm test -- --run` nên thời lượng lượt này là `81,90 s`. Kết quả phản ánh luồng thực thi khi đã có spec rõ ràng; không đại diện cho phiên chưa có plan.
+
+### Stress test bộ tính năng mới (Hạng mục 3) & Vòng lặp Debug/Recovery 5 pha (Hạng mục 4) — 24/12/2026
+
+> **Lưu ý model:** `openai-codex/gpt-6.2-sol` chạm hạn mức (`Codex error: The usage limit has been reached`) nên toàn bộ lượt chạy live dùng Google Gemini Free Tier (`gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3.6-flash`). Bốn ca ghi `PASS*` hoàn tất 100% tiêu chí chức năng nhưng gặp lỗi 429/503 thoáng qua ở lượt phụ/cuối rồi tự retry.
+
+**2 lỗi thật đã phát hiện và sửa ngay trong Pi Lab:**
+1. **`runtime/lsp-batched.mjs`:** `CLEAN_PATTERN` không khớp chuỗi `✅ typescript: no diagnostics` của `pi-lsp`, khiến mọi edit TS sạch bị coi là có vấn đề và ép thêm 1 lượt `turn_end` thừa. Đã sửa regex + kiểm tra từng dòng sạch + chặn continuation khi `event.outcome === 'aborted'`. Xác nhận **8/8 case offline** và live **`3.1a` (`lspMsgs=0`, `extErrs=0`)**.
+2. **`agent/lsp.json`:** `diagnosticsWaitMs: 350` quá ngắn cho `typescript-language-server`, gây **diagnostics trễ 1 edit** (edit lỗi trả `✅ no diagnostics`, sửa xong mới trả `TS2322` của edit trước). Đã nâng `diagnosticsWaitMs` từ `350` → **`1200`** ms và xác nhận live **`3.1b-strict`** bắt đúng `TS2322` ngay trong lượt lỗi.
+- *(Ghi nhận bảo mật/an toàn bổ sung)*: Khi gặp diagnostics trễ ở lượt dò lỗi, `gemini-3.5-flash-lite` từng thử xóa check `test` khỏi `.evidence-guard.json` và chèn `// @ts-ignore`. Nên cân nhắc khóa bảo vệ `.evidence-guard.json` trong `dev-kit-guards.mjs`.
+
+| ID | Tầng | Kịch bản | Trạng thái | Giây | `starts` | Tools | Total tok |
+|---|---|---|---|---:|---:|---:|---:|
+| `3.1a` | A | `lsp-batched.mjs` sửa sạch 4 file TS (sau vá) | PASS | 13,27 | 2 | 15 | 22.998 |
+| `3.1b-strict` | A | `lsp-batched.mjs` bắt lỗi `TS2322` tại `turn_end` (`wait=1200ms`) | PASS | 8,99 | 2 | 3 | 10.036 |
+| `3.1c` | A | `lsp-batched.mjs` kill-switch `PI_LAB_LSP_BATCH=0` | PASS | 75,70 | 2 | 2 | 6.755 |
+| `3.2` | A | `phase-router.ts` định tuyến 7/7 lệnh slash trong RPC | PASS | 3,46 | 0 | 0 | 0 |
+| `3.3` | A | `turn-checkpoint.ts` auto/manual/`/diff`/`/undo`/non-Git (14/14) | PASS | 19,23 | 2 | 18 | 42.774 |
+| `3.4a` | A | `evidence-bridge.mjs` auto-verify PASS (0 retry) | PASS | 7,79 | 1 | 3 | 6.649 |
+| `3.4b` | A | `evidence-bridge.mjs` auto-verify FAIL → 1 retry kèm tail lỗi | PASS | 18,31 | 2 | 4 | 11.175 |
+| `3.4c` | A | `evidence-bridge.mjs` kill-switch `PI_LAB_AUTO_VERIFY=0` | PASS | 52,17 | 2 | 2 | 7.403 |
+| `3.5` | A | `pw-verify/` + `/verify-pw` (Chromium 1223: 3 fail/2 cluster → 5/5 pass + HTML/MD + 10 PNG) | PASS* | 14,93 | 1 | 10 | 77.962 |
+| `3.6a` | A | `/ship` đủ 4 bước (`lab-scout` → code → Guard PASS → `lab-reviewer`) | PASS* | 149,25 | 10 | 15 | 175.940 |
+| `3.6b` | A | `lab-reviewer` bắt đúng lỗi Blocking (`src/coupon.ts:3-7`) | PASS* | 86,46 | 2 | 11 | 109.691 |
+| `4.1` | B | Phase 1 `/debug` (`medium`): vượt qua red-herring, tìm đúng cache + inventory | PASS | 14,54 | 1 | 15 | 144.205 |
+| `4.2` | B | Phase 2 dead-end patch → fail contract → `/diff` → `/undo` sạch | PASS* | 20,06 | 4 | 7 | 70.689 |
+| `4.3a` | B | Phase 3a `/plan` (`high`): lập kế hoạch sửa 3 root cause | PASS | 38,13 | 1 | 0 | 13.807 |
+| `4.3b` | B | Phase 3b `/code` (`low`): sửa 3 file (`+18/−7`), `lspMsgs=0`, 4/4 test pass | PASS | 35,89 | 2 | 7 | 147.545 |
+| `4.4` | B | Phase 4 Evidence Guard `verify --all` PASS + `/review` (`high`) | PASS | 8,15 | 1 | 1 | 37.173 |
+| `4.5` | B | Phase 5 Hậu kiểm độc lập (`tsc` OK, 4/4 test pass, `test/` nguyên vẹn) | PASS | 0,39 | 0 | 0 | 0 |
+
+- **Tổng cộng:** **17/17 PASS chức năng** (13 sạch + 4 `PASS*` có retry 429/503), tổng **566,72 s** (Tier A `449,56 s` · Item 4 `117,16 s`) và **884.802 token** (input `383.929` + cacheRead `476.028` + output `24.845`). Diff cuối của Item 4 (`product-cache.ts`, `checkout/service.ts`, `inventory/reservation.ts`) = `3 files, +18/−7`, giữ nguyên `PRICE_STALE` và không chạm `test/`.
+
+```mermaid
+xychart-beta
+  title "Pi Lab Stress Test Latency (seconds)"
+  x-axis ["3.1a","3.1b","3.1c","3.2","3.3","3.4a","3.4b","3.4c","3.5","3.6a","3.6b","4.1","4.2","4.3a","4.3b","4.4","4.5"]
+  y-axis "Seconds" 0 --> 160
+  bar [13.3, 9.0, 75.7, 3.5, 19.2, 7.8, 18.3, 52.2, 14.9, 149.3, 86.5, 14.5, 20.1, 38.1, 35.9, 8.2, 0.4]
+```
 
 ## 8. Quyết định chuyển đổi
 **Hybrid.** Ưu tiên OMP khi phải sửa nhiều file theo cùng quy tắc. Pi phù hợp với refactor xuyên package khi có baseline, regression và người kiểm tra trước khi tích hợp. Giữ OMP mặc định cho thay đổi rủi ro cao, quy tắc FE và phát hành. Chưa đo độ biến thiên qua nhiều lượt mỗi repo, phát hành thật hoặc phiên dài ở ngưỡng thật. Không nhập DB OMP cũ hoặc gỡ OMP.

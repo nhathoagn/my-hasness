@@ -26,8 +26,10 @@ pilab
 ```
 
 Không cần nhớ cờ. Trong terminal tương tác (TTY), launcher tự nạp:
-- LSP (`pi-lsp`), `project-memory.ts`, `chunked-compaction.mjs`, `/handoff`, 7 workflow prompt.
-- Subagent (`lab-scout`, `lab-reviewer`), `context-mode`, `pi-sleep-agent`, `pi-web-access` (`/research`).
+- LSP gom theo lượt (`lsp-batched.mjs`, tắt bằng `PI_LAB_LSP_BATCH=0`), auto-verify không retry (`evidence-bridge.mjs`, tắt bằng `PI_LAB_AUTO_VERIFY=0`).
+- Định tuyến thinking theo workflow (`phase-router.ts`, `/phase`), checkpoint Git ngầm (`turn-checkpoint.ts`: `/checkpoint`, `/diff`, `/undo`).
+- `project-memory.ts`, `chunked-compaction.mjs`, `/handoff`, 9 workflow prompt (gồm `/ship` tự điều phối `lab-scout` → triển khai → verify → `lab-reviewer`, và `/verify-pw` dùng bộ `runtime/pw-verify/` để chọn spec Tầng 1, gom cụm lỗi Playwright và xuất report Before/After kèm ảnh).
+- Subagent (`lab-scout` mặc định `google/gemini-3.5-flash-lite` + `low`, `lab-reviewer` `thinking: high`), `context-mode`, `pi-sleep-agent`, `pi-web-access` (`/research`).
 - UI `prompt-editor.ts` + `omp-tui.ts` (thu gọn thinking `Ctrl+T`, compact ASCII tool output `Ctrl+E`).
 - Tự bật nếu có sẵn trên máy: `agent-browser` (`/browser`), `codebase-memory-mcp`, Mnemopi memory, và 3 plugin tại `~/Documents/{dev-kit,evidence-guard,plugin-architecture}` (tự bỏ qua nếu chưa chép).
 - Tự bật rule/skill frontend (`fe-gate` + `modern-web-guidance`) khi `package.json` có React/Next/Vue/Nuxt/Svelte/Angular/Vite.

@@ -1,6 +1,8 @@
 ---
 description: Read-only code exploration with file and line evidence
 tools: read, grep, find, ls
+model: google/gemini-3.5-flash-lite
+thinking: low
 inherit_context: false
 max_turns: 8
 locked: true

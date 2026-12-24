@@ -1,4 +1,5 @@
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 
@@ -24,6 +25,68 @@ function loadRules() {
   }).join('\n\n')
 }
 
+const MAX_OUTPUT_CHARS = 2_000
+const AUTO_VERIFY_TIMEOUT_MS = 60_000
+
+function findGitRoot(cwd) {
+  const res = spawnSync('git', ['rev-parse', '--show-toplevel'], {
+    cwd,
+    encoding: 'utf8',
+    timeout: 5_000,
+  })
+  if (res.status !== 0) return null
+  const root = (res.stdout ?? '').trim()
+  return root || null
+}
+
+function resolveAutoVerifyArgs(gitRoot) {
+  if (existsSync(join(gitRoot, '.evidence-guard.json'))) {
+    return ['verify', '--all']
+  }
+  if (existsSync(join(gitRoot, 'tsconfig.json')) && existsSync(join(gitRoot, 'node_modules/.bin/tsc'))) {
+    return ['verify', '--', './node_modules/.bin/tsc', '--noEmit']
+  }
+  return null
+}
+
+function tailOutput(text) {
+  const trimmed = text.trim()
+  if (trimmed.length <= MAX_OUTPUT_CHARS) return trimmed
+  return `...(truncated)\n${trimmed.slice(-MAX_OUTPUT_CHARS)}`
+}
+
+function tryAutoVerify(ctx) {
+  if (process.env.PI_LAB_AUTO_VERIFY === '0') return { attempted: false }
+  const gitRoot = findGitRoot(ctx.cwd)
+  if (!gitRoot) return { attempted: false }
+  const args = resolveAutoVerifyArgs(gitRoot)
+  if (!args) return { attempted: false }
+
+  const guardScript = join(evidenceDir, 'scripts/guard.mjs')
+  const res = spawnSync('node', [guardScript, ...args], {
+    cwd: gitRoot,
+    encoding: 'utf8',
+    timeout: AUTO_VERIFY_TIMEOUT_MS,
+    maxBuffer: 2 * 1024 * 1024,
+  })
+  if (res.status === 0) {
+    return { attempted: true, passed: true }
+  }
+  if (res.error?.code === 'ETIMEDOUT') {
+    return {
+      attempted: true,
+      passed: false,
+      output: `Auto-verify timed out after ${AUTO_VERIFY_TIMEOUT_MS / 1_000}s.`,
+    }
+  }
+  const combined = [res.stderr ?? '', res.stdout ?? ''].filter(Boolean).join('\n')
+  return {
+    attempted: true,
+    passed: false,
+    output: tailOutput(combined || res.error?.message || `exit ${res.status ?? 'unknown'}`),
+  }
+}
+
 export default function evidenceBridge(pi) {
   const rules = loadRules()
   let pending
@@ -45,13 +108,28 @@ export default function evidenceBridge(pi) {
     pending = undefined
     const decision = evidence.handleSessionStop({ messages }, ctx)
     if (decision?.decision !== 'block') return
-    ctx.ui.notify(decision.reason, 'warning')
+
+    let reason = decision.reason
+    if (!reminded) {
+      const auto = tryAutoVerify(ctx)
+      if (auto.passed) {
+        const recheck = evidence.handleSessionStop({ messages }, ctx)
+        if (recheck?.decision !== 'block') {
+          ctx.ui.notify('Auto-verify PASS (receipt recorded)', 'info')
+          return
+        }
+      } else if (auto.attempted && auto.output) {
+        reason = `${reason}\n\nAuto-verify failed:\n${auto.output}`
+      }
+    }
+
+    ctx.ui.notify(reason, 'warning')
     const retry = !reminded
     reminded = true
     return {
       entries: [...event.entries, {
         type: 'custom_message', customType: 'lab-verification', display: true,
-        content: decision.reason,
+        content: reason,
       }],
       continue: event.continue || retry,
     }

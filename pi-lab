@@ -37,7 +37,7 @@ if [ -z "${PI_LAB_AUTO+x}" ]; then
 fi
 export PI_LAB_AUTO
 
-set -- -e "$modules/pi-lsp/extensions/pi-lsp/index.ts" "$@"
+set -- -e "$lab/runtime/lsp-batched.mjs" "$@"
 
 if [ "$PI_LAB_AUTO" = 1 ]; then
   if [ -x "$HOME/.local/bin/codebase-memory-mcp" ]; then export PI_LAB_GRAPH=1; fi
@@ -87,5 +87,7 @@ fi
 exec "$modules/.bin/pi" --no-context-files --no-skills \
   -e "$lab/runtime/project-memory.ts" \
   -e "$lab/runtime/chunked-compaction.mjs" \
+  -e "$lab/runtime/phase-router.ts" \
+  -e "$lab/runtime/turn-checkpoint.ts" \
   -e "$modules/@earendil-works/pi-coding-agent/examples/extensions/handoff.ts" \
   --prompt-template "$lab/runtime/workflows" "$@"
