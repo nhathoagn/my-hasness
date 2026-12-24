@@ -15,9 +15,22 @@ for arg in "$@"; do
 done
 
 sh -n "$lab/pi-lab"
+sh -n "$lab/bin/pilab"
+sh -n "$lab/bin/mykit"
+sh -n "$lab/install.sh"
 sh -n "$lab/runtime/healthcheck.sh"
 
 for script in \
+  "$lab/install.mjs" \
+  "$lab/manager/cli.mjs" \
+  "$lab/manager/ui.mjs" \
+  "$lab/manager/registry.mjs" \
+  "$lab/manager/fs-ops.mjs" \
+  "$lab/manager/git-ops.mjs" \
+  "$lab/manager/doctor.mjs" \
+  "$lab/manager/adapters/pi.mjs" \
+  "$lab/manager/adapters/agy.mjs" \
+  "$lab/manager/adapters/claude.mjs" \
   "$lab/runtime/evidence-bridge.mjs" \
   "$lab/runtime/lsp-batched.mjs" \
   "$lab/runtime/chunked-compaction.mjs" \
@@ -30,6 +43,8 @@ do
 done
 
 "$lab/runtime/node_modules/.bin/tsc" -p "$lab/runtime"
+
+MYKIT_HOME="$lab" node "$lab/manager/cli.mjs" doctor
 
 for rel in \
   "dev-kit/extensions/dev-kit-guards.mjs" \
@@ -44,6 +59,7 @@ done
 
 if [ -d "$lab/.git" ]; then
   git -C "$lab" check-ignore -q agent/auth.json
+  git -C "$lab" check-ignore -q state.json
 fi
 
 unzip -tq "$lab/workspace/paired-monorepos.zip" >/dev/null

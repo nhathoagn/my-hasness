@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+lab="${MYKIT_HOME:-$HOME/omp-to-pi-lab}"
+exec node "$lab/manager/cli.mjs" "$@"

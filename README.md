@@ -1,42 +1,85 @@
-# Pi Lab (`pilab`)
+# `mykit` & `pilab`
 
-Môi trường Pi Coding Agent cấu hình sẵn (zero-flag, theme `omp-titanium`, UI nét đứt giống OMP, auto-compaction theo chunk cho phiên 450K+).
+Hệ sinh thái quản lý plugin & workflow đa nền tảng cho **Antigravity (`agy`)**, **Claude Code (`claude`)**, và **Pi (`pilab`)** từ 1 nguồn duy nhất ([kits.json](kits.json)).
+
+Bộ kit mặc định: `core-workflows`, `dev-kit`, `evidence-guard`, `plugin-architecture`, `agy-rtk-handoff`, `redmine-mcp`, `figma-assistant`.
 
 ## Cài đặt 1 lệnh
+
+**macOS / Linux:**
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/nhathoagn/my-hasness/main/install.sh | sh
 ```
 
-Hoặc nếu đã clone:
+**Windows (PowerShell):**
 
-```sh
-git clone https://github.com/nhathoagn/my-hasness.git ~/omp-to-pi-lab
-~/omp-to-pi-lab/install.sh
+```powershell
+git clone https://github.com/nhathoagn/my-hasness.git "$HOME\omp-to-pi-lab"
+powershell -ExecutionPolicy Bypass -File "$HOME\omp-to-pi-lab\install.ps1" --all
 ```
 
-Yêu cầu: `git`, `node`, `npm`. Script tự cài `runtime/`, cài `memory-engine/` (dùng Bun đóng gói trên macOS Apple Silicon hoặc `bun` trên `PATH`), tự clone 4 repo plugin nếu máy chưa có (`dev-kit`, `evidence-guard`, `plugin-architecture`, `agy-rtk-handoff` vào `~/omp-to-pi-lab/plugins/` — tự bỏ qua nếu đã có ở `~/Documents/` hoặc `~/agy-rtk-handoff`), kiểm tra sức khỏe và tạo lệnh `pilab` tại `~/.local/bin/pilab`.
-
-## Sử dụng
-
-Vào bất kỳ thư mục dự án nào và chạy:
+**Hoặc chạy trực tiếp bộ cài Node cross-OS** (tự nhận diện `agy` / `claude` / `pi`, hỗ trợ `--all`, `--agy`, `--claude`, `--pi`, `--skip-deps`, `--skip-sync`):
 
 ```sh
-pilab
+node ~/omp-to-pi-lab/install.mjs --all
 ```
 
-Không cần nhớ cờ. Trong terminal tương tác (TTY), launcher tự nạp:
-- LSP gom theo lượt (`lsp-batched.mjs`, tắt bằng `PI_LAB_LSP_BATCH=0`), auto-verify không retry (`evidence-bridge.mjs`, tắt bằng `PI_LAB_AUTO_VERIFY=0`).
-- Định tuyến thinking theo workflow (`phase-router.ts`, `/phase`), checkpoint Git ngầm (`turn-checkpoint.ts`: `/checkpoint`, `/diff`, `/undo`).
-- `project-memory.ts`, `chunked-compaction.mjs`, `/handoff`, 9 workflow prompt (gồm `/ship` tự điều phối `lab-scout` → triển khai → verify → `lab-reviewer`, và `/verify-pw` dùng bộ `runtime/pw-verify/` để chọn spec Tầng 1, gom cụm lỗi Playwright và xuất report Before/After kèm ảnh).
-- Subagent (`lab-scout` mặc định `google/gemini-3.5-flash-lite` + `low`, `lab-reviewer` `thinking: high`), `context-mode`, `pi-sleep-agent`, `pi-web-access` (`/research`).
-- UI `prompt-editor.ts` + `omp-tui.ts` (thu gọn thinking `Ctrl+T`, compact ASCII tool output `Ctrl+E`).
-- Tự bật nếu có sẵn trên máy: `agent-browser` (`/browser`), `codebase-memory-mcp`, Mnemopi memory, và 3 plugin tại `~/Documents/{dev-kit,evidence-guard,plugin-architecture}` (tự bỏ qua nếu chưa chép).
-- Tự bật rule/skill frontend (`fe-gate` + `modern-web-guidance`) khi `package.json` có React/Next/Vue/Nuxt/Svelte/Angular/Vite.
+Yêu cầu: `git`, `node` (>= 18), `npm`. Script tự cài `runtime/` & `memory-engine/` (Apple Silicon hoặc `bun` trên `PATH`), clone các kit git còn thiếu vào `plugins/` (tự bỏ qua nếu đã có bản local), tạo lệnh `mykit` & `pilab` tại `~/.local/bin/`, đồng bộ adapter cho AGY/Claude và chạy `mykit doctor`.
 
-Lối thoát nhanh: `pilab --plain` (Pi gốc sạch). Biến môi trường cho script: `PI_LAB_AUTO=0`, `PI_LAB_UI=0`.
+## Quản lý plugin với `mykit`
+
+Mở menu tương tác:
+
+```sh
+mykit
+```
+
+Hoặc dùng lệnh trực tiếp:
+
+```sh
+mykit list --check                     # xem trạng thái, git branch & bản mới trên remote
+mykit update [name | --all]            # git pull an toàn + tự sync lại AGY/Claude
+mykit add <git-url|path> [--name ten]  # thêm kit mới từ GitHub hoặc thư mục local
+mykit disable <name>                   # rút link khỏi AGY/Claude & tắt ở Pi (giữ nguyên repo)
+mykit enable <name>                    # bật lại và sync
+mykit uninstall <name> [--purge]       # gỡ link + xóa khỏi kits.json (--purge chỉ xóa clone trong plugins/)
+mykit sync [--all|--agy|--claude|--pi] # đồng bộ lại các nền tảng
+mykit doctor [--strict]                # rà symlink hỏng, trùng tên skill & test Pi resolver
+```
+
+Repo local đang có file chưa commit (`dirty`) sẽ tự được bỏ qua khi `mykit update` (`[skip-dirty]`) để không ghi đè code.
+
+## Sử dụng trên từng nền tảng
+
+- **Claude Code (`claude`):** skill gắn vào `~/.claude/skills/myh-*`, 9 workflow gắn vào `~/.claude/commands/myh-*.md` (`/myh-ship`, `/myh-review`, `/myh-debug`, `/myh-verify-pw`, ...). Không đụng `installed_plugins.json` hay `cache/`.
+- **Antigravity (`agy`):** kit có `plugin.json` được symlink vào `~/.gemini/config/plugins/myh-<name>` (bỏ qua nếu đã có plugin trùng tên không thuộc sở hữu); skill lẻ gắn vào `~/.gemini/config/skills/myh-*`; workflow gom thành index tại `~/.gemini/config/skills/myh-workflows/SKILL.md`.
+- **Pi (`pilab`):** vào thư mục dự án bất kỳ và chạy `pilab` — tự đọc `kits.json` theo ngữ cảnh (tự bật `fe-gate` + `modern-web-guidance` cho dự án React/Next/Vue/Nuxt/Svelte/Angular/Vite), kèm LSP gom theo lượt, auto-verify, Git checkpoint ngầm (`/checkpoint`, `/diff`, `/undo`), subagent (`lab-scout`, `lab-reviewer`), `context-mode`, `pi-sleep-agent`, `pi-web-access`, và UI `omp-titanium`. Chạy `pilab --plain` để mở Pi gốc sạch.
+
+## Tương thích macOS / Linux & Windows
+
+- **`mykit`:** chạy **native** trên macOS, Linux và Windows (`bin/mykit.cmd`, dùng directory junction + fallback copy kèm SHA-256 khi thiếu quyền symlink, `where.exe` và `shell: true` cho `npm.cmd`, chuẩn hóa `/` trong `SKILL.md`).
+- **`pilab`:** chạy **native** trên macOS/Linux; trên Windows (`bin/pilab.cmd`) cần **Git Bash hoặc WSL** (`sh` có trên `PATH`).
+- **Smoke-test khi dùng máy Windows thật:**
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File "$HOME\omp-to-pi-lab\install.ps1" --all --skip-deps
+  mykit doctor
+  ```
+
+## Biến môi trường
+
+| Biến | Tác dụng |
+|---|---|
+| `PI_LAB_PLUGINS` | Ghi đè thư mục chứa plugin local. |
+| `MYKIT_HOME` | Ghi đè thư mục gốc `omp-to-pi-lab`. |
+| `MYKIT_AGY_DIR` | Ghi đè thư mục cấu hình AGY (mặc định `~/.gemini/config`). |
+| `MYKIT_CLAUDE_DIR` | Ghi đè thư mục cấu hình Claude Code (mặc định `~/.claude`). |
+| `PI_LAB_AUTO=0` | Tắt tự động nạp subagent/MCP/web/frontend (dùng cho script). |
+| `PI_LAB_UI=0` | Tắt UI `prompt-editor.ts` và `omp-tui.ts`. |
+| `PI_LAB_LSP_BATCH=0` | Tắt gom LSP theo lượt. |
+| `PI_LAB_AUTO_VERIFY=0` | Tắt auto-verify của `evidence-bridge.mjs`. |
 
 ## Bảo trì & Tài liệu
 
-- Kiểm tra nhanh: `~/omp-to-pi-lab/runtime/healthcheck.sh` (thêm `--audit` để quét phụ thuộc).
-- [Chế độ làm việc & tự động nạp](docs/features/lab-profiles.md) · [Khung nhập lệnh & TUI](docs/features/prompt-editor.md) · [Báo cáo migration & benchmark](docs/features/migration.md)
+- Kiểm tra nhanh: `mykit doctor` hoặc `~/omp-to-pi-lab/runtime/healthcheck.sh` (thêm `--audit` để quét phụ thuộc).
+- [kits.json](kits.json) · [Chế độ làm việc & tự động nạp](docs/features/lab-profiles.md) · [Khung nhập lệnh & TUI](docs/features/prompt-editor.md)
