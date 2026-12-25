@@ -76,7 +76,7 @@ function installRuntimeDeps() {
     runCmd(npmCmd, ['ci', '--ignore-scripts'], memoryDir);
   } else if (hasCommand('bun')) {
     console.log('Installing memory-engine (@oh-my-pi/pi-mnemopi) using system bun...');
-    runCmd(npmCmd, ['install', '--ignore-scripts', '--no-save', '@oh-my-pi/pi-mnemopi@19.8.7'], memoryDir);
+    runCmd(npmCmd, ['ci', '--ignore-scripts'], memoryDir);
   } else {
     console.log('Note: bun not found; skipping memory-engine (install bun to enable Mnemopi memory).');
   }
