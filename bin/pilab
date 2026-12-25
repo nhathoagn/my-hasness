@@ -1,3 +1,4 @@
 #!/bin/sh
+lab="${MYKIT_HOME:-$HOME/my-hasness}"
 export PI_LAB_PROJECT="${PI_LAB_PROJECT:-$PWD}"
-exec "$HOME/omp-to-pi-lab/pi-lab" "$@"
+exec "$lab/pi-lab" "$@"

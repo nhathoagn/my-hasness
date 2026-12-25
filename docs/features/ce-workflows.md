@@ -88,7 +88,7 @@ Thư mục `runtime/workflow-profiles/` nằm ngoài `runtime/workflows/` nên *
 
 ### Thứ tự tìm profile
 1. **Riêng từng repo (override):** `.mykit/profiles/<name>.md`
-2. **Dùng chung toàn máy:** `$MYKIT_HOME/runtime/workflow-profiles/<name>.md` (mặc định `~/omp-to-pi-lab/runtime/workflow-profiles/<name>.md`)
+2. **Dùng chung toàn máy:** `$MYKIT_HOME/runtime/workflow-profiles/<name>.md` (mặc định `~/my-hasness/runtime/workflow-profiles/<name>.md`)
 
 Tối đa **2 profile** được ghép cho cùng một task.
 

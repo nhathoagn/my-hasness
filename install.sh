@@ -2,7 +2,14 @@
 set -eu
 
 REPO_URL="https://github.com/nhathoagn/my-hasness.git"
-LAB_DIR="$HOME/omp-to-pi-lab"
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" 2>/dev/null && pwd || true)"
+if [ -n "${MYKIT_HOME:-}" ]; then
+  LAB_DIR="$MYKIT_HOME"
+elif [ -n "$SCRIPT_DIR" ] && [ -f "$SCRIPT_DIR/install.mjs" ]; then
+  LAB_DIR="$SCRIPT_DIR"
+else
+  LAB_DIR="$HOME/my-hasness"
+fi
 
 for cmd in git node npm; do
   if ! command -v "$cmd" >/dev/null 2>&1; then

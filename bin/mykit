@@ -1,4 +1,4 @@
 #!/bin/sh
 set -eu
-lab="${MYKIT_HOME:-$HOME/omp-to-pi-lab}"
+lab="${MYKIT_HOME:-$HOME/my-hasness}"
 exec node "$lab/manager/cli.mjs" "$@"

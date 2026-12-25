@@ -4,7 +4,7 @@ Task-specific preprocessing profiles loaded on demand by `/coding`, `/fixbug`, a
 
 ## Lookup Order
 1. Project-local override: `.mykit/profiles/<name>.md` in the current repo.
-2. Global profile: `$MYKIT_HOME/runtime/workflow-profiles/<name>.md` (default `~/omp-to-pi-lab/runtime/workflow-profiles/<name>.md`).
+2. Global profile: `$MYKIT_HOME/runtime/workflow-profiles/<name>.md` (default `~/my-hasness/runtime/workflow-profiles/<name>.md`).
 
 At most **2** profiles may be composed for one task.
 

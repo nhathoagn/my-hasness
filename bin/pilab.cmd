@@ -1,6 +1,6 @@
 @echo off
 setlocal
-if "%MYKIT_HOME%"=="" set "MYKIT_HOME=%USERPROFILE%\omp-to-pi-lab"
+if "%MYKIT_HOME%"=="" set "MYKIT_HOME=%USERPROFILE%\my-hasness"
 where sh >nul 2>nul
 if errorlevel 1 (
   echo pilab requires Git Bash or WSL on Windows ^(sh not found in PATH^).

@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
-lab="$HOME/omp-to-pi-lab"
+script_dir="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+lab="${MYKIT_HOME:-$(CDPATH= cd -- "$script_dir/.." && pwd)}"
 plugins="${PI_LAB_PLUGINS:-$HOME/Documents}"
 audit=0
 

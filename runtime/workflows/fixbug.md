@@ -2,7 +2,7 @@
 description: Sửa lỗi đi thẳng ce-debug + fe-kit/dev-kit + profile cắm rút (chuyển phiên, migration)
 argument-hint: "<mô tả lỗi hoặc {SID}>"
 ---
-1. **Resume & Profile check:** Nếu đã có phân tích/plan/handoff cho lỗi này → đọc và làm tiếp. Kiểm tra `.mykit/profiles/` và `$MYKIT_HOME/runtime/workflow-profiles/INDEX.md` (mặc định `~/omp-to-pi-lab/runtime/workflow-profiles/INDEX.md`); nếu khớp `migration` → đọc trọn đúng event lỗi ở 2 hệ và kiểm CR trước.
+1. **Resume & Profile check:** Nếu đã có phân tích/plan/handoff cho lỗi này → đọc và làm tiếp. Kiểm tra `.mykit/profiles/` và `$MYKIT_HOME/runtime/workflow-profiles/INDEX.md` (mặc định `~/my-hasness/runtime/workflow-profiles/INDEX.md`); nếu khớp `migration` → đọc trọn đúng event lỗi ở 2 hệ và kiểm CR trước.
 2. **Đi thẳng vào skill `ce-debug`** (nạp `SKILL.md` hoặc gọi `Skill` tool — không chạy vòng điều tra trùng lặp) kèm 4 ràng buộc cứng:
    - **`fe-kit` bug gate:** đủ 7 nhãn (`Runtime owner`, `Decision`, `Interface depth`, `Trigger`, `Expected`, `Actual`, `Root cause` ở upstream producer); budget mặc định **`≤ 2` file non-test**; **Rule of Two** nếu vá lần 2 cùng cơ chế; đóng vòng bằng `convergence-gate`.
    - **Impact sweep:** quét mọi writer/reader của field/state bị sửa (`Impact:` list) và tránh tạo state holder thứ 2.

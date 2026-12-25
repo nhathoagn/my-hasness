@@ -76,14 +76,14 @@ curl -fsSL https://raw.githubusercontent.com/nhathoagn/my-hasness/main/install.s
 **Windows (PowerShell):**
 
 ```powershell
-git clone https://github.com/nhathoagn/my-hasness.git "$HOME\omp-to-pi-lab"
-powershell -ExecutionPolicy Bypass -File "$HOME\omp-to-pi-lab\install.ps1" --all
+git clone https://github.com/nhathoagn/my-hasness.git "$HOME\my-hasness"
+powershell -ExecutionPolicy Bypass -File "$HOME\my-hasness\install.ps1" --all
 ```
 
 **Hoặc chạy trực tiếp bộ cài Node (tự nhận diện `agy` / `claude` / `pi`):**
 
 ```sh
-node ~/omp-to-pi-lab/install.mjs --all
+node ~/my-hasness/install.mjs --all
 ```
 
 *Tham số tuỳ chọn: `--agy`, `--claude`, `--pi`, `--skip-deps`, `--skip-sync`.*
@@ -132,7 +132,7 @@ Repo local đang có file chưa commit sẽ tự được bỏ qua khi `mykit up
 | Biến | Tác dụng |
 |---|---|
 | `PI_LAB_PLUGINS` | Ghi đè thư mục chứa plugin local |
-| `MYKIT_HOME` | Ghi đè thư mục gốc `omp-to-pi-lab` |
+| `MYKIT_HOME` | Ghi đè thư mục gốc `my-hasness` |
 | `MYKIT_AGY_DIR` | Ghi đè thư mục cấu hình AGY (mặc định `~/.gemini/config`) |
 | `MYKIT_CLAUDE_DIR` | Ghi đè thư mục cấu hình Claude Code (mặc định `~/.claude`) |
 | `PI_LAB_AUTO=0` | Tắt tự nạp subagent/MCP/web/frontend (dùng cho script) |
@@ -145,7 +145,7 @@ Repo local đang có file chưa commit sẽ tự được bỏ qua khi `mykit up
 ## Cấu trúc thư mục
 
 ```text
-omp-to-pi-lab/
+my-hasness/
 ├── kits.json                  # Nguồn cấu hình duy nhất cho mọi kit & bộ lọc includeSkills
 ├── manager/                   # Mã nguồn CLI `mykit` (sync AGY/Claude/Pi, doctor, git/fs ops)
 ├── plugins/                   # Nơi clone các kit kiểu managed (không có repo local)
@@ -163,4 +163,4 @@ omp-to-pi-lab/
 - [Quy trình `/coding`, `/fixbug`, `/refactor` & Profile](docs/features/ce-workflows.md)
 - [Chế độ làm việc & tự động nạp của `pilab`](docs/features/lab-profiles.md)
 - [Khung nhập lệnh & TUI](docs/features/prompt-editor.md)
-- Kiểm tra nhanh môi trường: `mykit doctor` hoặc `~/omp-to-pi-lab/runtime/healthcheck.sh` *(thêm `--audit` để quét phụ thuộc)*
+- Kiểm tra nhanh môi trường: `mykit doctor` hoặc `~/my-hasness/runtime/healthcheck.sh` *(thêm `--audit` để quét phụ thuộc)*

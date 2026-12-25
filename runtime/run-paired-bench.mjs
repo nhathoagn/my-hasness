@@ -4,9 +4,11 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const LAB = join(homedir(), 'omp-to-pi-lab')
+const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
+const LAB = process.env.MYKIT_HOME ? resolve(process.env.MYKIT_HOME) : resolve(SCRIPT_DIR, '..')
 const ZIP = join(LAB, 'workspace', 'paired-monorepos.zip')
 const PI_LAB = join(LAB, 'pi-lab')
 const PI_BIN = join(LAB, 'runtime', 'node_modules', '.bin', 'pi')

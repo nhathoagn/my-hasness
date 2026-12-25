@@ -5,7 +5,7 @@
     "include": ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx"],
     "exclude": ["**/node_modules/**", "**/dist/**"],
     "rootMarkers": ["tsconfig.json", "jsconfig.json", "package.json"],
-    "bin": "~/omp-to-pi-lab/runtime/node_modules/.bin/typescript-language-server",
+    "bin": "~/my-hasness/runtime/node_modules/.bin/typescript-language-server",
     "args": ["--stdio"],
     "initializationOptions": { "tsserver": { "useSyntaxServer": "never" } },
     "cwd": "{root}",

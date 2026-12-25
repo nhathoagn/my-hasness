@@ -1,7 +1,13 @@
 $ErrorActionPreference = "Stop"
 
 $RepoUrl = "https://github.com/nhathoagn/my-hasness.git"
-$LabDir = Join-Path $HOME "omp-to-pi-lab"
+$LabDir = if ($env:MYKIT_HOME) {
+  $env:MYKIT_HOME
+} elseif ($PSScriptRoot -and (Test-Path (Join-Path $PSScriptRoot "install.mjs"))) {
+  $PSScriptRoot
+} else {
+  Join-Path $HOME "my-hasness"
+}
 
 foreach ($cmd in @("git", "node", "npm")) {
   if (-not (Get-Command $cmd -ErrorAction SilentlyContinue)) {

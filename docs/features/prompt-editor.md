@@ -1,7 +1,7 @@
 # [FEAT] Khung nhập lệnh Pi Lab
 
 ## TL;DR
-Chạy `~/omp-to-pi-lab/pi-lab` để mở giao diện mới. Dùng `PI_LAB_UI=0 ~/omp-to-pi-lab/pi-lab` để mở giao diện gốc.
+Chạy `~/my-hasness/pi-lab` để mở giao diện mới. Dùng `PI_LAB_UI=0 ~/my-hasness/pi-lab` để mở giao diện gốc.
 
 ## 1. Bối cảnh & Mục tiêu
 Theo dõi model, context và hạn mức ngay khi soạn prompt, không cần mở bảng thông tin khác.

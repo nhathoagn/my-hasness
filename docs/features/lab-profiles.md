@@ -3,7 +3,7 @@
 ## TL;DR
 Chỉ cần một lệnh:
 ```sh
-PI_LAB_PROJECT="$PWD" ~/omp-to-pi-lab/pi-lab
+PI_LAB_PROJECT="$PWD" ~/my-hasness/pi-lab
 ```
 Mọi công cụ an toàn đều tự bật trong terminal tương tác (TTY). Cờ duy nhất còn lại là `--plain` (mở Pi gốc không nạp extension Lab). Dùng `PI_LAB_AUTO=0` hoặc `PI_LAB_UI=0` khi chạy script/benchmark.
 

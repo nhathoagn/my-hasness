@@ -1,7 +1,8 @@
 #!/bin/sh
 set -eu
 umask 077
-lab="$HOME/omp-to-pi-lab"
+script_dir="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+lab="${MYKIT_HOME:-$script_dir}"
 cd "${PI_LAB_PROJECT:-$lab/workspace}"
 export PI_CODING_AGENT_DIR="$lab/agent"
 export PI_CODING_AGENT_SESSION_DIR="$lab/agent/sessions"
