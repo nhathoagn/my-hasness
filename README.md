@@ -2,7 +2,7 @@
 
 Hệ sinh thái quản lý plugin & workflow đa nền tảng cho **Antigravity (`agy`)**, **Claude Code (`claude`)**, và **Pi (`pilab`)** từ 1 nguồn duy nhất ([kits.json](kits.json)).
 
-Bộ kit mặc định: `core-workflows`, `dev-kit`, `evidence-guard`, `plugin-architecture`, `agy-rtk-handoff`, `redmine-mcp`, `figma-assistant`.
+Bộ kit mặc định: `core-workflows`, `dev-kit`, `evidence-guard`, `plugin-architecture`, `agy-rtk-handoff`, `redmine-mcp`, `figma-assistant`, `compound-engineering` *(lọc 9 skill lõi qua `includeSkills`)*.
 
 ## Cài đặt 1 lệnh
 
@@ -52,8 +52,8 @@ Repo local đang có file chưa commit (`dirty`) sẽ tự được bỏ qua khi
 
 ## Sử dụng trên từng nền tảng
 
-- **Claude Code (`claude`):** skill gắn vào `~/.claude/skills/kit-*`, 9 workflow gắn vào `~/.claude/commands/kit-*.md` (`/kit-ship`, `/kit-review`, `/kit-debug`, `/kit-verify-pw`, ...). Không đụng `installed_plugins.json` hay `cache/`.
-- **Antigravity (`agy`):** kit có `plugin.json` được symlink vào `~/.gemini/config/plugins/kit-<name>` (bỏ qua nếu đã có plugin trùng tên không thuộc sở hữu); skill lẻ gắn vào `~/.gemini/config/skills/kit-*`; workflow gom thành index tại `~/.gemini/config/skills/kit-workflows/SKILL.md`.
+- **Claude Code (`claude`):** skill gắn vào `~/.claude/skills/kit-*`, 11 workflow gắn vào `~/.claude/commands/kit-*.md` (`/kit-coding`, `/kit-fixbug`, `/kit-refactor`, `/kit-code`, `/kit-debug`, `/kit-ship`, `/kit-review`, `/kit-verify-pw`, ...). Không đụng `installed_plugins.json` hay `cache/`.
+- **Antigravity (`agy`):** kit có `plugin.json` (khi không lọc `includeSkills`) được symlink vào `~/.gemini/config/plugins/kit-<name>` (bỏ qua nếu đã có plugin trùng tên không thuộc sở hữu); skill lẻ hoặc kit có `includeSkills` gắn vào `~/.gemini/config/skills/kit-*`; workflow gom thành index tại `~/.gemini/config/skills/kit-workflows/SKILL.md`.
 - **Pi (`pilab`):** vào thư mục dự án bất kỳ và chạy `pilab` — tự đọc `kits.json` theo ngữ cảnh (tự bật `fe-gate` + `modern-web-guidance` cho dự án React/Next/Vue/Nuxt/Svelte/Angular/Vite), kèm LSP gom theo lượt, auto-verify, Git checkpoint ngầm (`/checkpoint`, `/diff`, `/undo`), subagent (`lab-scout`, `lab-reviewer`), `context-mode`, `pi-sleep-agent`, `pi-web-access`, và UI `omp-titanium`. Chạy `pilab --plain` để mở Pi gốc sạch.
 
 ## Tương thích macOS / Linux & Windows
@@ -82,4 +82,4 @@ Repo local đang có file chưa commit (`dirty`) sẽ tự được bỏ qua khi
 ## Bảo trì & Tài liệu
 
 - Kiểm tra nhanh: `mykit doctor` hoặc `~/omp-to-pi-lab/runtime/healthcheck.sh` (thêm `--audit` để quét phụ thuộc).
-- [kits.json](kits.json) · [Chế độ làm việc & tự động nạp](docs/features/lab-profiles.md) · [Khung nhập lệnh & TUI](docs/features/prompt-editor.md)
+- [kits.json](kits.json) · [Quy trình `/coding`, `/fixbug`, `/refactor` & Profile](docs/features/ce-workflows.md) · [Chế độ làm việc & tự động nạp](docs/features/lab-profiles.md) · [Khung nhập lệnh & TUI](docs/features/prompt-editor.md)
