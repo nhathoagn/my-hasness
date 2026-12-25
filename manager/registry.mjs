@@ -69,9 +69,9 @@ function writeJsonAtomic(filePath, data) {
 }
 
 export function loadKits(labDir = DEFAULT_LAB_DIR) {
-  const data = readJson(getKitsPath(labDir), { schemaVersion: 1, namespace: 'myh', kits: [] });
+  const data = readJson(getKitsPath(labDir), { schemaVersion: 1, namespace: 'kit', kits: [] });
   if (!Array.isArray(data.kits)) data.kits = [];
-  if (!data.namespace) data.namespace = 'myh';
+  if (!data.namespace) data.namespace = 'kit';
   if (!data.schemaVersion) data.schemaVersion = 1;
   return data;
 }

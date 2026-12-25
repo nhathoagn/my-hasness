@@ -19,10 +19,11 @@ import {
 } from '../registry.mjs';
 
 function buildWorkflowSkillMarkdown(files, kitName) {
+  const slashList = files.map((file) => `/${path.basename(file.name, '.md')}`).join(', ');
   const lines = [
     '---',
     `name: ${kitName}`,
-    'description: Index of shared cross-platform workflow prompts (/code, /debug, /plan, /review, /refactor, /ship, /verify-pw). Read the linked markdown file when executing a matching workflow.',
+    `description: Index of shared cross-platform workflow prompts (${slashList}). Read the linked markdown file when executing a matching workflow.`,
     '---',
     '',
     '# Shared Workflows',
@@ -46,7 +47,7 @@ function ownedSet(state, kitName) {
 export function syncAgy({ labDir = DEFAULT_LAB_DIR, kitFilter = null, agyDir = getAgyDir() } = {}) {
   const manifest = loadKits(labDir);
   const state = loadState(labDir);
-  const ns = manifest.namespace || 'myh';
+  const ns = manifest.namespace || 'kit';
   const results = { target: 'agy', dir: agyDir, linked: 0, unchanged: 0, removed: 0, warnings: [], conflicts: [] };
 
   const activeKitNames = new Set(manifest.kits.filter((k) => k.enabled).map((k) => k.name));
@@ -116,7 +117,7 @@ export function syncAgy({ labDir = DEFAULT_LAB_DIR, kitFilter = null, agyDir = g
     if (!usedPluginDir && Array.isArray(agyCfg.skills)) {
       for (const rel of agyCfg.skills) {
         const skillsRoot = path.resolve(kitDir, expandVars(rel, labDir));
-        for (const skill of listSkillDirs(skillsRoot)) {
+        for (const skill of listSkillDirs(skillsRoot, kit.includeSkills)) {
           const dest = path.join(agyDir, 'skills', `${ns}-${skill.name}`);
           const outcome = linkOrCopy(skill.dir, dest, {
             isDir: true,

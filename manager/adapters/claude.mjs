@@ -19,7 +19,7 @@ function ownedSet(state, kitName) {
 export function syncClaude({ labDir = DEFAULT_LAB_DIR, kitFilter = null, claudeDir = getClaudeDir() } = {}) {
   const manifest = loadKits(labDir);
   const state = loadState(labDir);
-  const ns = manifest.namespace || 'myh';
+  const ns = manifest.namespace || 'kit';
   const results = { target: 'claude', dir: claudeDir, linked: 0, unchanged: 0, removed: 0, warnings: [], conflicts: [] };
 
   const activeKitNames = new Set(manifest.kits.filter((k) => k.enabled).map((k) => k.name));
@@ -58,7 +58,7 @@ export function syncClaude({ labDir = DEFAULT_LAB_DIR, kitFilter = null, claudeD
     if (Array.isArray(claudeCfg.skills)) {
       for (const rel of claudeCfg.skills) {
         const skillsRoot = path.resolve(kitDir, expandVars(rel, labDir));
-        for (const skill of listSkillDirs(skillsRoot)) {
+        for (const skill of listSkillDirs(skillsRoot, kit.includeSkills)) {
           const dest = path.join(claudeDir, 'skills', `${ns}-${skill.name}`);
           const outcome = linkOrCopy(skill.dir, dest, {
             isDir: true,

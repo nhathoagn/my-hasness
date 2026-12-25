@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { listSkillDirs } from '../fs-ops.mjs';
 import {
   DEFAULT_LAB_DIR,
   expandVars,
@@ -78,7 +79,12 @@ export function resolvePiConfig({ cwd = process.cwd(), auto = true, labDir = DEF
     if (auto && Array.isArray(piCfg.autoSkills)) {
       for (const rel of piCfg.autoSkills) {
         const skillPath = path.resolve(dir, expandVars(rel, labDir));
-        if (isDirSafe(skillPath)) {
+        if (!isDirSafe(skillPath)) continue;
+        if (Array.isArray(kit.includeSkills)) {
+          for (const skill of listSkillDirs(skillPath, kit.includeSkills)) {
+            args.push('--skill', skill.dir);
+          }
+        } else {
           args.push('--skill', skillPath);
         }
       }
@@ -96,7 +102,12 @@ export function resolvePiConfig({ cwd = process.cwd(), auto = true, labDir = DEF
       if (Array.isArray(piCfg.detectedSkills)) {
         for (const rel of piCfg.detectedSkills) {
           const skillPath = path.resolve(dir, expandVars(rel, labDir));
-          if (isDirSafe(skillPath)) {
+          if (!isDirSafe(skillPath)) continue;
+          if (Array.isArray(kit.includeSkills)) {
+            for (const skill of listSkillDirs(skillPath, kit.includeSkills)) {
+              args.push('--skill', skill.dir);
+            }
+          } else {
             args.push('--skill', skillPath);
           }
         }

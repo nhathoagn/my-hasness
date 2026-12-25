@@ -65,7 +65,7 @@ export function runDoctor({ labDir = DEFAULT_LAB_DIR, strictMissing = false } = 
       const absRoot = path.resolve(dir, expandVars(rel, labDir));
       if (seenRoots.has(absRoot)) continue;
       seenRoots.add(absRoot);
-      for (const skill of listSkillDirs(absRoot)) {
+      for (const skill of listSkillDirs(absRoot, kit.includeSkills)) {
         const prev = skillOwners.get(skill.name);
         if (prev && prev !== kit.name) {
           warnings.push(`duplicate skill '${skill.name}' in ${prev} and ${kit.name}`);
