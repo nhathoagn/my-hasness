@@ -6,17 +6,15 @@ Tài liệu hướng dẫn sử dụng bộ workflow kết hợp **Compound Engi
 
 | Tình huống | Dùng lệnh | Ghi chú |
 |---|---|---|
-| Task nhỏ, rõ phạm vi (1–3 file, không đặc thù) | `/code` | Fast path 1 pass, không nạp vòng `ce-*` |
 | Tính năng lớn / nhiều lát cắt / viết lại màn hệ cũ | **`/coding`** | Tự định tuyến profile, chia slice `≤ 15` file, có `ce-plan` → `ce-work` → `ce-code-review` |
-| Lỗi nhỏ, dễ khoanh vùng | `/debug` | Fast path 1 pass + test khóa lỗi |
 | Lỗi phức tạp, nhiều caller/impact, nghi lệch hệ cũ | **`/fixbug`** | Vào thẳng `ce-debug` + `fe-kit` bug gate (`≤ 2` file non-test) + `Impact:` sweep |
 | Dọn gọn cục bộ (1–3 file) | **`/refactor`** | Tự rẽ nhánh **`ce-simplify-code`** (bỏ `ce-code-review`) |
 | Tái cấu trúc rộng / xuyên package / shared primitive | **`/refactor`** | Tự rẽ nhánh **`react-architecture` → `ce-plan` → `ce-work` → `ce-code-review`** |
 
 > **Tên gọi trên từng nền tảng:**
-> - **AGY (`agy`):** `/coding`, `/fixbug`, `/refactor`, `/code`, `/debug`
-> - **Claude Code (`claude`):** `/kit-coding`, `/kit-fixbug`, `/kit-refactor`, `/kit-code`, `/kit-debug`
-> - **Pi (`pilab`):** `/coding`, `/fixbug`, `/refactor`, `/code`, `/debug`
+> - **AGY (`agy`):** `/coding`, `/fixbug`, `/refactor`
+> - **Claude Code (`claude`):** `/kit-coding`, `/kit-fixbug`, `/kit-refactor`
+> - **Pi (`pilab`):** `/coding`, `/fixbug`, `/refactor`
 
 ## 2. Kiến trúc 4 lớp (1 việc, 1 chủ)
 

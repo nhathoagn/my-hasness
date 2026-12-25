@@ -25,7 +25,6 @@ Sau khi cài xong, bạn chủ yếu dùng **4 nhóm thao tác**:
 | Làm tính năng lớn / viết lại màn hình hệ cũ | `/coding <yêu cầu>` | `/kit-coding <yêu cầu>` |
 | Sửa lỗi phức tạp / nhiều nơi bị ảnh hưởng | `/fixbug <mô tả lỗi>` | `/kit-fixbug <mô tả lỗi>` |
 | Dọn gọn hoặc tái cấu trúc code (giữ nguyên hành vi) | `/refactor <yêu cầu>` | `/kit-refactor <yêu cầu>` |
-| Task nhỏ, sửa nhanh 1 lượt | `/code`, `/debug`, `/fast` | `/kit-code`, `/kit-debug`, `/kit-fast` |
 
 Và quản lý toàn bộ kit bằng terminal:
 
@@ -43,7 +42,7 @@ mykit doctor         # kiểm tra symlink hỏng, trùng tên skill và resolver
 
 | Kit | Giúp ích gì trong thực tế |
 |---|---|
-| `core-workflows` | 11 slash workflow dùng chung (`/coding`, `/fixbug`, `/refactor`, `/code`, `/debug`, `/fast`, `/plan`, `/review`, `/legacy`, `/ship`, `/verify-pw`) |
+| `core-workflows` | 8 slash workflow dùng chung (`/coding`, `/fixbug`, `/refactor`, `/plan`, `/review`, `/legacy`, `/ship`, `/verify-pw`) |
 | `compound-engineering` | Chu trình làm việc có cấu trúc của EveryInc — mặc định **lọc còn 9 skill lõi** (`ce-brainstorm`, `ce-plan`, `ce-work`, `ce-debug`, `ce-simplify-code`, `ce-code-review`, `ce-doc-review`, `ce-compound`, `ce-worktree`) để đỡ tốn token nền |
 | `plugin-architecture` (`fe-kit`) | Kiểm soát kiến trúc, bắt ghi rõ ownership/reuse trước khi sửa, giới hạn phạm vi fix bug, đối chiếu hệ cũ (`legacy-parity-check`, `legacy-code-guard`) |
 | `dev-kit` | Bộ rule & skill chuẩn cho ReactJS / TypeScript (`react-architecture`, `react-conventions`, `design-system-ui`, `react-testing-qa`) và chặn force-push / sửa file sinh tự động |
@@ -52,13 +51,12 @@ mykit doctor         # kiểm tra symlink hỏng, trùng tên skill và resolver
 | `redmine-mcp` | Kết nối Redmine qua MCP để đọc/tra cứu ticket |
 | `figma-assistant` | Kết nối Figma qua MCP để đọc design, comment và đối chiếu UI |
 
-### 2. Bộ 11 slash workflow dùng chung
+### 2. Bộ 8 slash workflow dùng chung
 
 - **Pipeline đầy đủ (gọi `ce-*` + `fe-kit` + `dev-kit` + profile cắm rút):**
   - `/coding` — tự nhận diện task thường hay migration hệ cũ, chia lát cắt, kiểm `dev-kit` độc lập, chạy `ce-plan` → `ce-work` → `ce-code-review`.
   - `/fixbug` — vào thẳng `ce-debug`, khóa budget `≤ 2` file non-test, truy root cause upstream, quét `Impact:` trước khi đóng.
   - `/refactor` — tự chọn độ sâu (`refactor-depth-options`), giữ 100% hành vi; việc nhỏ dùng `ce-simplify-code`, việc rộng dùng `ce-plan` → `ce-work` → `ce-code-review`.
-- **Fast path (1 pass, không nạp quy trình nặng):** `/code`, `/debug`, `/fast`
 - **Hỗ trợ khác:** `/plan`, `/review`, `/legacy`, `/ship`, `/verify-pw`
 
 Xem hướng dẫn chi tiết và ví dụ từng lệnh tại **[docs/features/ce-workflows.md](docs/features/ce-workflows.md)**.
