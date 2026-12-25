@@ -87,6 +87,13 @@ function tryAutoVerify(ctx) {
   }
 }
 
+function isCodeEditBlock(decision) {
+  if (decision?.kind) return decision.kind === 'unverified-edit'
+  const reason = String(decision?.reason ?? '')
+  if (/the final answer claims\b/i.test(reason)) return false
+  return /modified without a valid passing receipt|unverified.*edit/i.test(reason)
+}
+
 export default function evidenceBridge(pi) {
   const rules = loadRules()
   let pending
@@ -110,7 +117,7 @@ export default function evidenceBridge(pi) {
     if (decision?.decision !== 'block') return
 
     let reason = decision.reason
-    if (!reminded) {
+    if (!reminded && isCodeEditBlock(decision)) {
       const auto = tryAutoVerify(ctx)
       if (auto.passed) {
         const recheck = evidence.handleSessionStop({ messages }, ctx)
