@@ -138,14 +138,16 @@ export function isBrokenSymlink(targetPath) {
   }
 }
 
-export function listSkillDirs(skillsRoot) {
+export function listSkillDirs(skillsRoot, includeSkills = null) {
   if (!fs.existsSync(skillsRoot)) return [];
+  const allow = Array.isArray(includeSkills) ? new Set(includeSkills) : null;
   try {
     const entries = fs.readdirSync(skillsRoot, { withFileTypes: true });
     const skills = [];
     for (const entry of entries) {
       if (!entry.isDirectory() && !entry.isSymbolicLink()) continue;
       if (entry.name.startsWith('.')) continue;
+      if (allow && !allow.has(entry.name)) continue;
       const skillDir = path.join(skillsRoot, entry.name);
       const skillMd = path.join(skillDir, 'SKILL.md');
       if (fs.existsSync(skillMd)) {

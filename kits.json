@@ -9,13 +9,19 @@
       "enabled": true,
       "path": "./runtime/workflows",
       "pi": {
-        "promptTemplates": ["."]
+        "promptTemplates": [
+          "."
+        ]
       },
       "claude": {
-        "commands": ["."]
+        "commands": [
+          "."
+        ]
       },
       "agy": {
-        "workflows": ["."]
+        "workflows": [
+          "."
+        ]
       }
     },
     {
@@ -29,18 +35,32 @@
         "$HOME/.gemini/config/plugins/dev-kit"
       ],
       "detect": {
-        "packageJsonDeps": ["react", "next", "vue", "nuxt", "svelte", "@angular/core", "vite"]
+        "packageJsonDeps": [
+          "react",
+          "next",
+          "vue",
+          "nuxt",
+          "svelte",
+          "@angular/core",
+          "vite"
+        ]
       },
       "pi": {
         "envVar": "PI_LAB_DEV_KIT",
-        "alwaysExtensions": ["extensions/dev-kit-guards.mjs"],
-        "detectedSkills": ["skills"]
+        "alwaysExtensions": [
+          "extensions/dev-kit-guards.mjs"
+        ],
+        "detectedSkills": [
+          "skills"
+        ]
       },
       "agy": {
         "pluginDir": "."
       },
       "claude": {
-        "skills": ["skills"]
+        "skills": [
+          "skills"
+        ]
       }
     },
     {
@@ -59,10 +79,14 @@
       },
       "agy": {
         "pluginDir": ".",
-        "skills": ["skills"]
+        "skills": [
+          "skills"
+        ]
       },
       "claude": {
-        "skills": ["skills"]
+        "skills": [
+          "skills"
+        ]
       }
     },
     {
@@ -75,19 +99,35 @@
         "$HOME/Documents/plugin-architecture"
       ],
       "detect": {
-        "packageJsonDeps": ["react", "next", "vue", "nuxt", "svelte", "@angular/core", "vite"]
+        "packageJsonDeps": [
+          "react",
+          "next",
+          "vue",
+          "nuxt",
+          "svelte",
+          "@angular/core",
+          "vite"
+        ]
       },
       "pi": {
         "envVar": "PI_LAB_PLUGIN_ARCH",
-        "detectedExtensions": ["extensions/fe-gate.ts"],
-        "detectedSkills": ["skills"]
+        "detectedExtensions": [
+          "extensions/fe-gate.ts"
+        ],
+        "detectedSkills": [
+          "skills"
+        ]
       },
       "agy": {
         "pluginDir": ".",
-        "skills": ["skills"]
+        "skills": [
+          "skills"
+        ]
       },
       "claude": {
-        "skills": ["skills"]
+        "skills": [
+          "skills"
+        ]
       }
     },
     {
@@ -102,13 +142,19 @@
       ],
       "pi": {
         "envVar": "PI_LAB_HANDOFF_REPO",
-        "autoSkills": ["skills"]
+        "autoSkills": [
+          "skills"
+        ]
       },
       "agy": {
-        "skills": ["skills"]
+        "skills": [
+          "skills"
+        ]
       },
       "claude": {
-        "skills": ["skills"]
+        "skills": [
+          "skills"
+        ]
       }
     },
     {
@@ -123,13 +169,19 @@
         "$HOME/redmine-mcp"
       ],
       "pi": {
-        "autoSkills": ["skills"]
+        "autoSkills": [
+          "skills"
+        ]
       },
       "agy": {
-        "skills": ["skills"]
+        "skills": [
+          "skills"
+        ]
       },
       "claude": {
-        "skills": ["skills"]
+        "skills": [
+          "skills"
+        ]
       }
     },
     {
@@ -144,13 +196,51 @@
         "$HOME/Figma-Assistant-Design-DOM-Comments"
       ],
       "pi": {
-        "autoSkills": ["skills"]
+        "autoSkills": [
+          "skills"
+        ]
       },
       "agy": {
-        "skills": ["skills"]
+        "skills": [
+          "skills"
+        ]
       },
       "claude": {
-        "skills": ["skills"]
+        "skills": [
+          "skills"
+        ]
+      }
+    },
+    {
+      "name": "compound-engineering",
+      "type": "git",
+      "enabled": true,
+      "repo": "https://github.com/EveryInc/compound-engineering-plugin.git",
+      "includeSkills": [
+        "ce-brainstorm",
+        "ce-plan",
+        "ce-work",
+        "ce-debug",
+        "ce-simplify-code",
+        "ce-code-review",
+        "ce-doc-review",
+        "ce-compound",
+        "ce-worktree"
+      ],
+      "pi": {
+        "autoSkills": [
+          "skills"
+        ]
+      },
+      "agy": {
+        "skills": [
+          "skills"
+        ]
+      },
+      "claude": {
+        "skills": [
+          "skills"
+        ]
       }
     }
   ]

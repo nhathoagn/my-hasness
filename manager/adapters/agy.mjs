@@ -19,10 +19,11 @@ import {
 } from '../registry.mjs';
 
 function buildWorkflowSkillMarkdown(files, kitName) {
+  const slashList = files.map((file) => `/${path.basename(file.name, '.md')}`).join(', ');
   const lines = [
     '---',
     `name: ${kitName}`,
-    'description: Index of shared cross-platform workflow prompts (/code, /debug, /plan, /review, /refactor, /ship, /verify-pw). Read the linked markdown file when executing a matching workflow.',
+    `description: Index of shared cross-platform workflow prompts (${slashList}). Read the linked markdown file when executing a matching workflow.`,
     '---',
     '',
     '# Shared Workflows',
@@ -116,7 +117,7 @@ export function syncAgy({ labDir = DEFAULT_LAB_DIR, kitFilter = null, agyDir = g
     if (!usedPluginDir && Array.isArray(agyCfg.skills)) {
       for (const rel of agyCfg.skills) {
         const skillsRoot = path.resolve(kitDir, expandVars(rel, labDir));
-        for (const skill of listSkillDirs(skillsRoot)) {
+        for (const skill of listSkillDirs(skillsRoot, kit.includeSkills)) {
           const dest = path.join(agyDir, 'skills', `${ns}-${skill.name}`);
           const outcome = linkOrCopy(skill.dir, dest, {
             isDir: true,

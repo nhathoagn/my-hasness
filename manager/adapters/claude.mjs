@@ -58,7 +58,7 @@ export function syncClaude({ labDir = DEFAULT_LAB_DIR, kitFilter = null, claudeD
     if (Array.isArray(claudeCfg.skills)) {
       for (const rel of claudeCfg.skills) {
         const skillsRoot = path.resolve(kitDir, expandVars(rel, labDir));
-        for (const skill of listSkillDirs(skillsRoot)) {
+        for (const skill of listSkillDirs(skillsRoot, kit.includeSkills)) {
           const dest = path.join(claudeDir, 'skills', `${ns}-${skill.name}`);
           const outcome = linkOrCopy(skill.dir, dest, {
             isDir: true,
