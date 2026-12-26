@@ -168,6 +168,30 @@
         "$HOME/Documents/redmine-mcp",
         "$HOME/redmine-mcp"
       ],
+      "mcp": {
+        "serverName": "redmine-mcp",
+        "command": "$NODE",
+        "args": [
+          "$KIT_DIR/mcp/server.mjs"
+        ],
+        "description": "Read-only Redmine ticket and project inspector via local browser bridge.",
+        "targets": [
+          "agy",
+          "pi"
+        ],
+        "pi": {
+          "exposure": "hidden",
+          "deferredTools": [
+            "redmine_list_tabs",
+            "redmine_get_current_ticket",
+            "redmine_get_ticket",
+            "redmine_get_related_tickets",
+            "redmine_list_projects",
+            "redmine_get_project",
+            "redmine_list_project_tickets"
+          ]
+        }
+      },
       "pi": {
         "autoSkills": [
           "skills"
@@ -195,6 +219,34 @@
         "$HOME/Documents/Figma-Assistant-Design-DOM-Comments",
         "$HOME/Figma-Assistant-Design-DOM-Comments"
       ],
+      "mcp": {
+        "serverName": "figma-assistant",
+        "command": "$NODE",
+        "args": [
+          "$KIT_DIR/mcp/server.mjs"
+        ],
+        "description": "Inspect Figma layers, comments, variants, and screenshots.",
+        "targets": [
+          "agy",
+          "pi"
+        ],
+        "pi": {
+          "exposure": "hidden",
+          "deferredTools": [
+            "compare_layers",
+            "export_asset",
+            "get_comments",
+            "get_component_variants",
+            "get_design_context",
+            "get_figma_status",
+            "get_layer_by_name",
+            "get_layers_tree",
+            "get_screenshot",
+            "get_selection_design",
+            "search_layers"
+          ]
+        }
+      },
       "pi": {
         "autoSkills": [
           "skills"
@@ -208,6 +260,54 @@
       "claude": {
         "skills": [
           "skills"
+        ]
+      }
+    },
+    {
+      "name": "mykit-context",
+      "type": "builtin",
+      "kind": "mcp",
+      "enabled": true,
+      "path": "./runtime/context-mcp",
+      "mcp": {
+        "serverName": "mykit-context",
+        "command": "$NODE",
+        "args": [
+          "$KIT_DIR/server.mjs"
+        ],
+        "env": {
+          "MYKIT_HOME": "$LAB_DIR"
+        },
+        "description": "Single-call repo snapshot (git/budget/profiles/HANDOFF.md/evidence) and atomic HANDOFF.md writer.",
+        "targets": [
+          "agy",
+          "claude",
+          "pi"
+        ],
+        "pi": {
+          "exposure": "hidden",
+          "deferredTools": [
+            "harness_snapshot",
+            "harness_handoff"
+          ]
+        }
+      }
+    },
+    {
+      "name": "codebase-memory",
+      "type": "builtin",
+      "kind": "mcp",
+      "enabled": true,
+      "path": ".",
+      "mcp": {
+        "serverName": "codebase-memory",
+        "command": "$HOME/.local/bin/codebase-memory-mcp",
+        "args": [
+          "--tool-profile=analysis"
+        ],
+        "description": "Indexed call-graph and architecture analysis (Pi registers this as lab_graph).",
+        "targets": [
+          "agy"
         ]
       }
     },

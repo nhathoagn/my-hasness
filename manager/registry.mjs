@@ -32,27 +32,38 @@ export function getClaudeDir() {
     : path.join(os.homedir(), '.claude');
 }
 
+export function getClaudeJsonPath() {
+  return process.env.MYKIT_CLAUDE_JSON
+    ? path.resolve(process.env.MYKIT_CLAUDE_JSON)
+    : path.join(os.homedir(), '.claude.json');
+}
+
 export function getManagedPluginsDir(labDir = DEFAULT_LAB_DIR) {
   return path.join(labDir, 'plugins');
 }
 
-export function expandVars(value, labDir = DEFAULT_LAB_DIR) {
+export function expandVars(value, labDir = DEFAULT_LAB_DIR, extra = {}) {
   if (typeof value !== 'string') return '';
   const home = os.homedir();
   const pluginsRoot = process.env.PI_LAB_PLUGINS || path.join(home, 'Documents');
-  return value
+  let result = value
     .replaceAll('$HOME', home)
     .replaceAll('$LAB_DIR', labDir)
-    .replaceAll('$PI_LAB_PLUGINS', pluginsRoot);
+    .replaceAll('$PI_LAB_PLUGINS', pluginsRoot)
+    .replaceAll('$NODE', process.execPath);
+  for (const [key, val] of Object.entries(extra)) {
+    result = result.replaceAll(key, String(val ?? ''));
+  }
+  return result;
 }
 
-function readJson(filePath, fallback) {
+export function readJson(filePath, fallback) {
   if (!fs.existsSync(filePath)) return fallback;
   const raw = fs.readFileSync(filePath, 'utf8').replace(/^\uFEFF/, '');
   return JSON.parse(raw);
 }
 
-function writeJsonAtomic(filePath, data) {
+export function writeJsonAtomic(filePath, data) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   const tmpPath = `${filePath}.${process.pid}.tmp`;
   fs.writeFileSync(tmpPath, `${JSON.stringify(data, null, 2)}\n`, 'utf8');

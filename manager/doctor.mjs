@@ -3,11 +3,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { resolvePiConfig } from './adapters/pi.mjs';
 import { isBrokenSymlink, listSkillDirs } from './fs-ops.mjs';
+import { resolveEnabledMcpSpecs } from './mcp-config.mjs';
 import {
   DEFAULT_LAB_DIR,
   expandVars,
+  isFileSafe,
   loadKits,
   loadState,
+  readJson,
   resolveKitDir,
 } from './registry.mjs';
 
@@ -76,10 +79,36 @@ export function runDoctor({ labDir = DEFAULT_LAB_DIR, strictMissing = false } = 
     }
   }
 
+  const mcpOwners = new Map();
+  for (const spec of resolveEnabledMcpSpecs({ labDir })) {
+    const prev = mcpOwners.get(spec.serverName);
+    if (prev && prev !== spec.kitName) {
+      errors.push(`duplicate mcp serverName '${spec.serverName}' in ${prev} and ${spec.kitName}`);
+    } else {
+      mcpOwners.set(spec.serverName, spec.kitName);
+    }
+
+    if (path.isAbsolute(spec.command) && !isFileSafe(spec.command)) {
+      errors.push(`missing mcp command (${spec.kitName}): ${spec.command}`);
+    }
+    const firstArg = spec.args[0];
+    if (typeof firstArg === 'string' && path.isAbsolute(firstArg) && !isFileSafe(firstArg)) {
+      errors.push(`missing mcp entrypoint (${spec.kitName}): ${firstArg}`);
+    }
+  }
+
   for (const target of ['agy', 'claude']) {
     const map = state.installed?.[target] || {};
     for (const [kitName, entries] of Object.entries(map)) {
       for (const item of entries || []) {
+        if (item.kind === 'mcp') {
+          if (!item.configPath || !item.serverName) continue;
+          const cfg = readJson(item.configPath, null);
+          if (!cfg?.mcpServers || !Object.prototype.hasOwnProperty.call(cfg.mcpServers, item.serverName)) {
+            warnings.push(`missing synced mcp entry (${target}/${kitName}): ${item.serverName} in ${item.configPath}`);
+          }
+          continue;
+        }
         if (isBrokenSymlink(item.path)) {
           errors.push(`broken symlink (${target}/${kitName}): ${item.path}`);
         }

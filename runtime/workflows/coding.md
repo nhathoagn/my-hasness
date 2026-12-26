@@ -2,7 +2,7 @@
 description: Tính năng mới / viết lại màn hình qua profile cắm rút + dev-kit + Compound Engineering (ce-*)
 argument-hint: "<yêu cầu hoặc {SID}>"
 ---
-1. **Resume check:** Nếu đã có plan, `.scratch/migration-<SID>.md` hoặc `HANDOFF.md` cho task này → đọc và chạy tiếp từ bước dang dở, không khảo sát lại.
+1. **Resume check:** Nếu có MCP `mykit-context`, gọi `harness_snapshot(cwd)` để đọc 1 lượt git/budget/profile/`HANDOFF.md`/evidence. Nếu đã có plan, `.scratch/migration-<SID>.md` hoặc `HANDOFF.md` cho task này → đọc và chạy tiếp từ bước dang dở, không khảo sát lại.
 2. **Profile routing:** Kiểm tra `.mykit/profiles/` (nếu có) và `$MYKIT_HOME/runtime/workflow-profiles/INDEX.md` (mặc định `~/my-hasness/runtime/workflow-profiles/INDEX.md`). Khớp dấu hiệu đặc thù → đọc đúng profile đó (tối đa 2). Không khớp → bỏ qua (0 file đọc thêm).
 3. **Check `dev-kit` độc lập (React/TS):** Mặc định dùng rule `dev-kit` (`AGENTS.md`) đã nạp sẵn. Mở `react-architecture/SKILL.md` khi tạo component/feature/slice/action/boundary mới; mở `design-system-ui/SKILL.md` khi tạo UI primitive/overlay. Áp thẳng cho code mới/trong scope; code cũ ngoài scope hoặc trái CR/parity → giữ nguyên và ghi **`Dev-Kit Advisory` (`file:line`)**, không sửa lan.
 4. **Thực thi bằng `ce-*` skills** (gọi `Skill` tool nếu host có; nếu host **không có `Skill` tool** thì **đọc trực tiếp `SKILL.md`** của từng skill đang dùng — không bỏ qua vì `skill_unreachable`):
