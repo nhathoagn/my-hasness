@@ -16,7 +16,8 @@ export async function runInteractiveMenu(actions) {
       });
       output.write('\nActions:\n');
       output.write('  [l] List + check remote updates   [u] Update kit   [U] Update all\n');
-      output.write('  [t] Toggle enable/disable         [a] Add kit      [d] Uninstall kit\n');
+      output.write('  [m] Update my-hasness             [t] Toggle enable/disable\n');
+      output.write('  [a] Add kit                       [d] Uninstall kit\n');
       output.write('  [s] Sync AGY + Claude             [c] Doctor       [q] Quit\n');
 
       const choice = (await rl.question('\n> ')).trim();
@@ -26,6 +27,8 @@ export async function runInteractiveMenu(actions) {
         actions.list({ check: true });
       } else if (choice === 'U') {
         actions.update(null);
+      } else if (choice === 'm') {
+        actions.selfUpdate();
       } else if (choice === 'u') {
         const name = (await rl.question('Kit name (or Enter for all): ')).trim();
         actions.update(name || null);

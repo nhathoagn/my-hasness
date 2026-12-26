@@ -80,3 +80,10 @@ export function pullKitSafe(dir) {
   }
   return { status: 'updated', before, after: afterInfo.commit, output: pullRes.stdout };
 }
+
+export function getChangedFilesBetween(dir, fromRef, toRef) {
+  if (!isGitRepo(dir) || !fromRef || !toRef) return [];
+  const res = runGit(['diff', '--name-only', `${fromRef}..${toRef}`], dir, 15000);
+  if (!res.ok || !res.stdout) return [];
+  return res.stdout.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+}

@@ -1,9 +1,16 @@
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { syncAgy, uninstallAgy } from './adapters/agy.mjs';
 import { syncClaude, uninstallClaude } from './adapters/claude.mjs';
 import { runDoctor } from './doctor.mjs';
-import { checkRemoteAheadBehind, cloneKit, getGitInfo, pullKitSafe } from './git-ops.mjs';
+import {
+  checkRemoteAheadBehind,
+  cloneKit,
+  getChangedFilesBetween,
+  getGitInfo,
+  pullKitSafe,
+} from './git-ops.mjs';
 import {
   DEFAULT_LAB_DIR,
   getAgyDir,
@@ -124,7 +131,110 @@ function runSync(labDir, { agy, claude, pi, kitFilter = null }) {
   }
 }
 
-function runUpdate(labDir, kitName = null) {
+const SELF_ALIASES = new Set(['self', '--self', 'my-hasness', 'my-harness']);
+
+export function isSelfTarget(name) {
+  return typeof name === 'string' && SELF_ALIASES.has(name.toLowerCase());
+}
+
+function runSelfCli(labDir, cliArgs) {
+  const res = spawnSync(process.execPath, [path.join(labDir, 'manager', 'cli.mjs'), ...cliArgs], {
+    cwd: labDir,
+    stdio: 'inherit',
+    windowsHide: true,
+    env: { ...process.env, MYKIT_HOME: labDir },
+  });
+  if (res.error) {
+    console.error(`[error] re-exec failed: ${res.error.message}`);
+    process.exitCode = 1;
+    return;
+  }
+  if (typeof res.status === 'number' && res.status !== 0) {
+    process.exitCode = res.status;
+  }
+}
+
+function maybeInstallRuntimeDeps(labDir, changedFiles) {
+  const needsInstall = changedFiles.some(
+    (f) => f === 'runtime/package.json' || f === 'runtime/package-lock.json'
+  );
+  if (!needsInstall) return;
+  const runtimeDir = path.join(labDir, 'runtime');
+  if (!fs.existsSync(path.join(runtimeDir, 'package.json'))) return;
+
+  const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+  console.log('[deps] runtime dependencies changed; running npm ci --ignore-scripts');
+  const res = spawnSync(npmCmd, ['ci', '--ignore-scripts'], {
+    cwd: runtimeDir,
+    stdio: 'inherit',
+    windowsHide: true,
+    shell: process.platform === 'win32',
+  });
+  if (res.error || res.status !== 0) {
+    console.error(`[error] npm ci failed: ${res.error?.message || `exit ${res.status}`}`);
+    process.exitCode = 1;
+  }
+}
+
+function pullSelf(labDir, { skipDeps = false } = {}) {
+  const res = pullKitSafe(labDir);
+  if (res.status === 'skipped-dirty') {
+    console.warn(`[skip-dirty] my-hasness (${labDir}) has local changes; not pulling.`);
+  } else if (res.status === 'updated') {
+    console.log(`[updated] my-hasness: ${res.before} -> ${res.after}`);
+    if (!skipDeps) {
+      const changedFiles = getChangedFilesBetween(labDir, res.before, res.after);
+      maybeInstallRuntimeDeps(labDir, changedFiles);
+    }
+  } else if (res.status === 'up-to-date') {
+    console.log(`[up-to-date] my-hasness (${res.commit || 'ok'})`);
+  } else if (res.status === 'not-git') {
+    console.log(`[skip] my-hasness (${labDir} is not a git repo)`);
+  } else {
+    console.error(`[error] my-hasness: ${res.error}`);
+    process.exitCode = 1;
+  }
+  return res;
+}
+
+export function runSelfUpdate(
+  labDir = DEFAULT_LAB_DIR,
+  { skipDeps = false, withKits = false, skipSync = false } = {}
+) {
+  const res = pullSelf(labDir, { skipDeps });
+  if (withKits) {
+    if (res.status === 'updated') {
+      runSelfCli(labDir, ['update', '--all', '--no-self', ...(skipDeps ? ['--skip-deps'] : [])]);
+    } else {
+      runUpdate(labDir, null, { includeSelf: false, skipDeps });
+    }
+    return res;
+  }
+  if (!skipSync) {
+    if (res.status === 'updated') {
+      runSelfCli(labDir, ['sync']);
+    } else {
+      const active = detectTargets(labDir);
+      if (active.agy || active.claude) {
+        runSync(labDir, active);
+      }
+    }
+  }
+  return res;
+}
+
+function runUpdate(labDir, kitName = null, { includeSelf = true, skipDeps = false } = {}) {
+  if (isSelfTarget(kitName)) {
+    return runSelfUpdate(labDir, { skipDeps });
+  }
+  if (!kitName && includeSelf) {
+    const selfRes = pullSelf(labDir, { skipDeps });
+    if (selfRes.status === 'updated') {
+      runSelfCli(labDir, ['update', '--all', '--no-self', ...(skipDeps ? ['--skip-deps'] : [])]);
+      return selfRes;
+    }
+  }
+
   const manifest = loadKits(labDir);
   const targets = kitName
     ? manifest.kits.filter((k) => k.name === kitName)
@@ -301,7 +411,8 @@ function printHelp() {
 Commands:
   (no args)                      Open interactive menu
   list [--check]                 List kits, status, and active targets (--check fetches remote)
-  update [name | --all]          Safely pull git kits (skips dirty local repos) and re-sync
+  self-update [--with-kits] [--skip-deps] Safely pull my-hasness repo and re-sync targets
+  update [name | --all] [--no-self] Safely pull my-hasness + git kits (skips dirty repos) and re-sync
   enable <name>                  Enable kit and sync targets
   disable <name>                 Disable kit and remove links from AGY/Claude
   add <git-url|path> [--name n]  Add a new kit to kits.json and sync
@@ -319,6 +430,7 @@ async function main() {
     await runInteractiveMenu({
       getList: () => getKitRows(labDir),
       list: (opts) => printList(labDir, opts),
+      selfUpdate: () => runSelfUpdate(labDir),
       update: (name) => runUpdate(labDir, name),
       setEnabled: (name, enabled) => setKitEnabled(labDir, name, enabled),
       add: (src, name) => runAdd(labDir, src, name),
@@ -338,9 +450,22 @@ async function main() {
     case 'list':
       printList(labDir, { check: args.includes('--check') });
       break;
+    case 'self-update':
+      runSelfUpdate(labDir, {
+        skipDeps: args.includes('--skip-deps'),
+        withKits: args.includes('--with-kits'),
+        skipSync: args.includes('--no-sync'),
+      });
+      break;
     case 'update': {
-      const target = args[1] && args[1] !== '--all' ? args[1] : null;
-      runUpdate(labDir, target);
+      const rest = args.slice(1);
+      const flags = new Set(rest.filter((a) => a.startsWith('--')));
+      const positional = rest.find((a) => !a.startsWith('--')) || null;
+      const target = flags.has('--self') ? 'self' : positional;
+      runUpdate(labDir, target, {
+        includeSelf: !flags.has('--no-self'),
+        skipDeps: flags.has('--skip-deps'),
+      });
       break;
     }
     case 'enable':

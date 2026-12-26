@@ -1,4 +1,30 @@
 #!/bin/sh
 set -eu
-lab="${MYKIT_HOME:-$HOME/my-hasness}"
+
+resolve_lab_dir() {
+  target="$1"
+  while [ -L "$target" ]; do
+    dir="$(CDPATH= cd -- "$(dirname -- "$target")" && pwd)"
+    link="$(readlink "$target")"
+    case "$link" in
+      /*) target="$link" ;;
+      *) target="$dir/$link" ;;
+    esac
+  done
+  bin_dir="$(CDPATH= cd -- "$(dirname -- "$target")" && pwd)"
+  CDPATH= cd -- "$bin_dir/.." && pwd
+}
+
+if [ -n "${MYKIT_HOME:-}" ]; then
+  lab="$MYKIT_HOME"
+else
+  candidate="$(resolve_lab_dir "$0")"
+  if [ -f "$candidate/manager/cli.mjs" ]; then
+    lab="$candidate"
+  else
+    lab="$HOME/my-hasness"
+  fi
+fi
+
+export MYKIT_HOME="$lab"
 exec node "$lab/manager/cli.mjs" "$@"

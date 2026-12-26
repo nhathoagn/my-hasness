@@ -31,7 +31,8 @@ Và quản lý toàn bộ kit bằng terminal:
 
 ```sh
 mykit list --check   # xem kit nào đang có bản mới trên GitHub
-mykit update --all   # cập nhật tất cả kit (tự bỏ qua repo đang có thay đổi local) + sync lại
+mykit self-update    # cập nhật chính repo my-hasness + sync lại (thêm --with-kits để cập nhật luôn mọi kit)
+mykit update --all   # cập nhật my-hasness trước rồi tới tất cả kit (tự bỏ qua repo đang có thay đổi local) + sync lại
 mykit doctor         # kiểm tra symlink hỏng, trùng tên skill và resolver của Pi
 ```
 
@@ -100,7 +101,8 @@ Gõ `mykit` để mở menu tương tác, hoặc dùng lệnh trực tiếp:
 
 ```sh
 mykit list --check                     # xem trạng thái, branch git & commit mới trên remote
-mykit update [name | --all]            # git pull an toàn + tự sync lại AGY / Claude
+mykit self-update [--with-kits] [--skip-deps] # git pull chính repo my-hasness an toàn + sync lại AGY / Claude
+mykit update [name | --all] [--no-self] # git pull my-hasness + các kit an toàn + tự sync lại AGY / Claude (alias: self, my-hasness, my-harness)
 mykit add <git-url|path> [--name ten]  # thêm kit mới từ GitHub hoặc thư mục local
 mykit disable <name>                   # tạm tắt (rút link khỏi AGY/Claude, giữ nguyên repo)
 mykit enable <name>                    # bật lại và đồng bộ
