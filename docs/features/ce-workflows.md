@@ -54,9 +54,9 @@ User gọi /coding | /fixbug | /refactor
   ```
   - Tự khớp profile `migration.md` (khi có `{SID}`, từ khóa `migrate`/`rewrite`/`hệ cũ`/`parity`, hoặc `.fe-kit/config.yaml` khai `legacy.source` / `presets: [legacy-rewrite]`).
   - Co giãn theo cỡ việc:
-    - *Nhỏ (1 ô / 1 event):* đọc trọn đúng file của event đó + kiểm CR.
-    - *Lớn (cả màn / cụm màn):* chạy **M1–M5** (encoding CP932/Shift_JIS vs UTF-8, kiểm kê `§A`/`§B`, cổng chống sót `§A7`, giao subagent song song đọc trọn file trả ID `E/B/V/M/Q/S/O` + `path:line`, Bảng hành vi `legacy-code-guard §1–§2`, gom hỏi xung đột/CR 1 lần).
-  - Xuất `.scratch/migration-<SID>.md` và **dừng checkpoint sau `ce-plan`** để bạn duyệt (hoặc `/compact` / mở phiên sạch).
+    - *Nhỏ (1 ô / 1 event):* đọc trọn đúng file của event đó + kiểm CR, sửa ngay trong khung kiến trúc sẵn có của màn mới (không copy control flow/naming cũ).
+    - *Lớn (cả màn / cụm màn):* chạy **M1–M6** (encoding CP932/Shift_JIS vs UTF-8, kiểm kê `§A`/`§B`, cổng chống sót `§A7`, giao subagent song song đọc trọn file trả ID `E/B/V/M/Q/S/O` + `path:line`, Bảng hành vi `legacy-code-guard §1–§2` giữ exact data/SQL/message contract nhưng loại bỏ cấu trúc code cũ, gom hỏi xung đột/CR 1 lần, **M6 Target Anchor** đọc 1–2 màn mẫu chuẩn hệ mới để khóa kiến trúc trước khi `ce-plan`).
+  - Xuất `.scratch/migration-<SID>.md` tách 2 phần rõ ràng (**Behavior Contract & Target Architecture** vs **Legacy Evidence Appendix**) và **dừng checkpoint sau `ce-plan`** để bạn duyệt (hoặc `/compact` / mở phiên sạch); bước `ce-code-review` soi thêm **Legacy Transpile Smell**.
 
 - **Resume (nối tiếp phiên bị ngắt):**
   ```text
