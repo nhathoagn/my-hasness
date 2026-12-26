@@ -1,4 +1,4 @@
-# Quy trình `/coding`, `/fixbug`, `/refactor`, Profile cắm rút & `includeSkills`
+# Quy trình `/coding`, `/fixbug`, `/refactor`, `/review`, Profile cắm rút & `includeSkills`
 
 Tài liệu hướng dẫn sử dụng bộ workflow kết hợp **Compound Engineering (`ce-*` skills v3.42.0)** + **`fe-kit`** + **`dev-kit`** + cơ chế mở rộng **`workflow-profiles/`** trong `mykit`.
 
@@ -10,16 +10,17 @@ Tài liệu hướng dẫn sử dụng bộ workflow kết hợp **Compound Engi
 | Lỗi phức tạp, nhiều caller/impact, nghi lệch hệ cũ | **`/fixbug`** | Vào thẳng `ce-debug` + `fe-kit` bug gate (`≤ 2` file non-test) + `Impact:` sweep |
 | Dọn gọn cục bộ (1–3 file) | **`/refactor`** | Tự rẽ nhánh **`ce-simplify-code`** (bỏ `ce-code-review`) |
 | Tái cấu trúc rộng / xuyên package / shared primitive | **`/refactor`** | Tự rẽ nhánh **`react-architecture` → `ce-plan` → `ce-work` → `ce-code-review`** |
+| Đánh giá diff / PR chỉ đọc (không sửa file) | **`/review`** | Chỉ đọc 100%, `ce-code-review` + `dev-kit` + profile + soi logic thừa có bằng chứng |
 
 > **Tên gọi trên từng nền tảng:**
-> - **AGY (`agy`):** `/coding`, `/fixbug`, `/refactor`
-> - **Claude Code (`claude`):** `/kit-coding`, `/kit-fixbug`, `/kit-refactor`
-> - **Pi (`pilab`):** `/coding`, `/fixbug`, `/refactor`
+> - **AGY (`agy`):** `/coding`, `/fixbug`, `/refactor`, `/review`
+> - **Claude Code (`claude`):** `/kit-coding`, `/kit-fixbug`, `/kit-refactor`, `/kit-review`
+> - **Pi (`pilab`):** `/coding`, `/fixbug`, `/refactor`, `/review`
 
 ## 2. Kiến trúc 4 lớp (1 việc, 1 chủ)
 
 ```text
-User gọi /coding | /fixbug | /refactor
+User gọi /coding | /fixbug | /refactor | /review
   │
   ├─► [1. Slash Wrapper] (runtime/workflows/*.md)
   │     Resume check → Profile routing → Triage cỡ việc → Gọi đúng ce-* skill
@@ -81,6 +82,20 @@ User gọi /coding | /fixbug | /refactor
 - Chụp baseline hành vi + rà callers/LSP (`lab-scout`) trước khi sửa.
 - **Khóa cứng 100% bảo toàn hành vi:** kể cả khi prompt gợi ý *"thấy bug nhỏ thì sửa luôn"*, agent vẫn không trộn bugfix vào đợt refactor — chỉ ghi thành mục riêng cho `/fixbug`.
 - Tự rẽ nhánh: `1–3` file → `ce-simplify-code`; rộng / shared primitive → `react-architecture` (+ `react-arch-audit`) → `ce-plan` → `ce-work` → `ce-code-review`.
+
+### `/review` — Đánh giá thay đổi chỉ đọc (100% read-only)
+```text
+/review PR #123
+/review origin/main..HEAD Kiểm tra thay đổi màn DA2010
+```
+- **Chỉ đọc tuyệt đối 100%:** không sửa file, không chạy `apply:local` (kể cả khi prompt gợi ý sửa luôn), không chạy `git checkout` / `git switch` / `gh pr checkout`, và không `git push`.
+- **Snapshot & Profile routing:** gọi `harness_snapshot(cwd)` (nếu có MCP `mykit-context`), tra `.mykit/profiles/` và `runtime/workflow-profiles/INDEX.md` (tối đa 2; vd `migration.md` → đối chiếu parity dữ liệu/SQL/message/CR và soi **Legacy Transpile Smell** / **Legacy Implementation Leakage**).
+- **Check `dev-kit` độc lập (React/TS):** dùng `AGENTS.md` sẵn có + nạp `react-architecture/SKILL.md` và `react-conventions/SKILL.md` (thêm `design-system-ui/SKILL.md` khi chạm UI/overlay, `react-testing-qa/SKILL.md` khi chạm test), đồng thời đối chiếu mọi dynamic key (vd i18n `t("prefix." + x)`, enum/map động) với file locale/enum thật.
+- **`ce-code-review` (report-only) & Soi logic thừa có bằng chứng (Proof-Gated & Same-Owner):** nạp `ce-code-review/SKILL.md` (hoặc gọi `Skill` tool; dùng `lab-reviewer` read-only nếu chạy trên Pi có subagent). Khi diff đổi hành vi/spec, chỉ soi **Dead / Superseded Logic** trong cùng hàm / cùng file / helper nội bộ 1 chủ sở hữu (không trace lan sang shared/cross-module mặc định) và chỉ báo **Non-blocking** khi đủ 3 bằng chứng:
+  1. `file:line` đoạn thừa;
+  2. `file:line` đoạn mới đã vô hiệu hóa/ghi đè nó;
+  3. Đã kiểm callers (nếu export) và loại trừ bảo vệ dữ liệu cũ trong DB / defense-in-depth ở biên BE (chỉ nâng **Blocking** nếu gây side-effect/I/O thừa, giữ stale state hoặc sai nhánh biên; chưa đủ bằng chứng thì chỉ ghi 1 dòng câu hỏi kiểm chứng ngắn hoặc bỏ qua).
+- **Cấu trúc báo cáo:** **Verdict**, các finding theo thứ tự **Blocking → Non-blocking → `Dev-Kit Advisory`** (kèm `file:line`, tình huống gây lỗi & tác động), và **phạm vi chưa kiểm chứng**. Che mọi secret thành `<REDACTED>`.
 
 ## 4. Mở rộng bằng `workflow-profiles/`
 

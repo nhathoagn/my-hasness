@@ -25,6 +25,7 @@ Sau khi cài xong, bạn chủ yếu dùng **4 nhóm thao tác**:
 | Làm tính năng lớn / viết lại màn hình hệ cũ | `/coding <yêu cầu>` | `/kit-coding <yêu cầu>` |
 | Sửa lỗi phức tạp / nhiều nơi bị ảnh hưởng | `/fixbug <mô tả lỗi>` | `/kit-fixbug <mô tả lỗi>` |
 | Dọn gọn hoặc tái cấu trúc code (giữ nguyên hành vi) | `/refactor <yêu cầu>` | `/kit-refactor <yêu cầu>` |
+| Đánh giá diff / PR chỉ đọc (tìm bug, hồi quy, dev-kit) | `/review <phạm vi/PR/branch>` | `/kit-review <phạm vi/PR/branch>` |
 
 Và quản lý toàn bộ kit bằng terminal:
 
@@ -57,7 +58,8 @@ mykit doctor         # kiểm tra symlink hỏng, trùng tên skill và resolver
   - `/coding` — tự nhận diện task thường hay migration hệ cũ, chia lát cắt, kiểm `dev-kit` độc lập, chạy `ce-plan` → `ce-work` → `ce-code-review`.
   - `/fixbug` — vào thẳng `ce-debug`, khóa budget `≤ 2` file non-test, truy root cause upstream, quét `Impact:` trước khi đóng.
   - `/refactor` — tự chọn độ sâu (`refactor-depth-options`), giữ 100% hành vi; việc nhỏ dùng `ce-simplify-code`, việc rộng dùng `ce-plan` → `ce-work` → `ce-code-review`.
-- **Hỗ trợ khác:** `/plan`, `/review`, `/legacy`, `/ship`, `/verify-pw`
+  - `/review` — chỉ đọc 100%, chạy `ce-code-review` + check `dev-kit` độc lập + `workflow-profiles` + soi logic thừa có bằng chứng (Proof-Gated & Same-Owner), tách rõ `Blocking` / `Non-blocking` / `Dev-Kit Advisory`.
+- **Hỗ trợ khác:** `/plan`, `/legacy`, `/ship`, `/verify-pw`
 
 Xem hướng dẫn chi tiết và ví dụ từng lệnh tại **[docs/features/ce-workflows.md](docs/features/ce-workflows.md)**.
 
@@ -150,7 +152,7 @@ my-hasness/
 ├── manager/                   # Mã nguồn CLI `mykit` (sync AGY/Claude/Pi, doctor, git/fs ops)
 ├── plugins/                   # Nơi clone các kit kiểu managed (không có repo local)
 ├── runtime/
-│   ├── workflows/             # 11 slash workflow dùng chung (/coding, /fixbug, /refactor, ...)
+│   ├── workflows/             # 8 slash workflow dùng chung (/coding, /fixbug, /refactor, /review, ...)
 │   └── workflow-profiles/     # Profile tiền xử lý cắm rút (INDEX.md, migration.md, ...)
 ├── docs/features/             # Tài liệu chi tiết từng phần
 ├── install.mjs / .sh / .ps1   # Bộ cài đa nền tảng
@@ -160,7 +162,7 @@ my-hasness/
 ## Tài liệu chi tiết & Bảo trì
 
 - [kits.json](kits.json) — danh sách kit và bộ lọc skill
-- [Quy trình `/coding`, `/fixbug`, `/refactor` & Profile](docs/features/ce-workflows.md)
+- [Quy trình `/coding`, `/fixbug`, `/refactor`, `/review` & Profile](docs/features/ce-workflows.md)
 - [Chế độ làm việc & tự động nạp của `pilab`](docs/features/lab-profiles.md)
 - [Khung nhập lệnh & TUI](docs/features/prompt-editor.md)
 - Kiểm tra nhanh môi trường: `mykit doctor` hoặc `~/my-hasness/runtime/healthcheck.sh` *(thêm `--audit` để quét phụ thuộc)*

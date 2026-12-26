@@ -5,13 +5,12 @@ type ThinkingLevel = ReturnType<ExtensionAPI['getThinkingLevel']>
 const PHASE_ROUTES = {
   plan: 'high',
   review: 'high',
-  debug: 'medium',
+  coding: 'medium',
+  fixbug: 'medium',
   legacy: 'medium',
   refactor: 'medium',
   ship: 'medium',
   'verify-pw': 'medium',
-  code: 'low',
-  fast: 'low',
 } as const satisfies Record<string, ThinkingLevel>
 
 const COMMAND_PATTERN = /^\/([a-z-]+)(?:\s|$)/

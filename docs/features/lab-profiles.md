@@ -14,10 +14,10 @@ Loại bỏ gánh nặng nhớ nhiều cờ tùy chọn. Các tiện ích không
 - **Luôn nạp (cả TTY và script):**
   - TypeScript/JavaScript LSP gom theo lượt (`runtime/lsp-batched.mjs`, `useSyntaxServer: never`; đặt `PI_LAB_LSP_BATCH=0` để quay về chế độ từng file).
   - `evidence-bridge.mjs` hỗ trợ **auto-verify** khi có `.evidence-guard.json` hoặc `tsconfig.json` + `node_modules/.bin/tsc` (PASS → ghi receipt, không retry; đặt `PI_LAB_AUTO_VERIFY=0` để tắt).
-  - `phase-router.ts` tự chuyển mức `thinking` theo slash workflow (`/plan`, `/review` → `high`; `/debug`, `/legacy`, `/refactor`, `/ship`, `/verify-pw` → `medium`; `/code`, `/fast` → `low`; lệnh `/phase` để xem hoặc `reset`).
+  - `phase-router.ts` tự chuyển mức `thinking` theo slash workflow (`/plan`, `/review` → `high`; `/coding`, `/fixbug`, `/legacy`, `/refactor`, `/ship`, `/verify-pw` → `medium`; lệnh `/phase` để xem hoặc `reset`).
   - `turn-checkpoint.ts` tạo snapshot Git ngầm bằng `GIT_INDEX_FILE` tạm (không chạm `git log`/`git stash`) trước lượt có `edit`/`write`, kèm lệnh `/checkpoint`, `/diff`, `/undo`.
   - Bộ `runtime/pw-verify/` (`select-specs.mjs`, `cluster-failures.mjs`, `before-after-report.mjs`, `evidence-hook.ts`) hỗ trợ chọn spec Tầng 1 theo bán kính ảnh hưởng, gom cụm lỗi Playwright và sinh report HTML/Markdown Before/After kèm ảnh.
-  - `project-memory.ts`, `chunked-compaction.mjs`, `/handoff`, `dev-kit-guards.mjs`, và 9 workflow (`/code`, `/fast`, `/refactor`, `/debug`, `/plan`, `/review`, `/legacy`, `/ship`, `/verify-pw`).
+  - `project-memory.ts`, `chunked-compaction.mjs`, `/handoff`, `dev-kit-guards.mjs`, và 8 workflow (`/coding`, `/fixbug`, `/refactor`, `/plan`, `/review`, `/legacy`, `/ship`, `/verify-pw`).
 - **Tự bật trong TTY (`PI_LAB_AUTO=1`):**
   - Subagent (`@gotgenes/pi-subagents`): `lab-scout` (`model: google/gemini-3.5-flash-lite`, `thinking: low`, tự fallback về model cha nếu thiếu auth) và `lab-reviewer` (`thinking: high`), đều chỉ đọc, `inherit_context: false`, `locked: true`.
   - `context-mode` (tiết kiệm context, FTS5 search, session continuity).
